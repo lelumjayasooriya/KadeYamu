@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "668139479624",
+    "project_id": "kadeyamu-c2099",
+    "storage_bucket": "kadeyamu-c2099.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:668139479624:android:9ce2253c3f34d2f877ae7d",
+        "android_client_info": {
+          "package_name": "com.geniusbuild.kadeyamu"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyD2kV1LnySP28fs4YAdQD4DiXY5RGhnPdg"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
