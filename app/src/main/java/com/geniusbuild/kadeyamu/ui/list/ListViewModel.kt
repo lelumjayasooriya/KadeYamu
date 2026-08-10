@@ -5,6 +5,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.geniusbuild.kadeyamu.data.model.GroceryItem
 import com.geniusbuild.kadeyamu.data.model.GroceryList
+import com.geniusbuild.kadeyamu.data.model.reminderHourMinute
 import com.geniusbuild.kadeyamu.data.repository.AuthRepository
 import com.geniusbuild.kadeyamu.data.repository.GroceryRepository
 import com.geniusbuild.kadeyamu.data.repository.RepositoryProvider
@@ -17,6 +18,7 @@ import java.util.UUID
 data class ListUiState(
     val activeLists: List<GroceryList> = emptyList(),
     val archivedLists: List<GroceryList> = emptyList(),
+    val favouriteLists: List<GroceryList> = emptyList(),
     val isLoading: Boolean = false
 )
 
@@ -36,40 +38,77 @@ class ListViewModel(
         val today = getTodayMidnight()
 
         val processedLists = allLists.map { list ->
-            // Repair and stabilize IDs
-            val repairedItems = list.items.map { item ->
+            // Repair and stabilize IDs. The index is part of the ID because two legacy
+            // items with the same name+unit would otherwise repair to identical IDs, and
+            // every LazyColumn keys on itemId — duplicate keys crash Compose at runtime.
+            val repairedItems = list.items.mapIndexed { index, item ->
                 val stableId = if (item.itemId.isEmpty()) {
-                    "stable_${(item.itemName + item.scaleUnit).hashCode()}"
+                    "stable_${index}_${(item.itemName + item.scaleUnit).hashCode()}"
                 } else item.itemId
                 item.copy(itemId = stableId)
             }
             list.copy(items = repairedItems)
         }
 
-        val active = processedLists.filter { it.status == "active" && it.targetDate >= today }
-        val archived = processedLists.filter { it.status == "expired" || it.targetDate < today }
-        ListUiState(activeLists = active, archivedLists = archived)
+        // Favourites are reusable copies kept in their own section, independent of
+        // status/targetDate, so they're excluded from the active/archived split.
+        val nonFavourites = processedLists.filter { !it.isFavourite }
+        // Firestore's snapshots() has no orderBy, so it doesn't guarantee document order
+        // between emissions (e.g. the optimistic local write vs. the server-acked one can
+        // come back in a different order for the same data). Without a stable secondary
+        // key, that reordering combined with animateItem() in the LazyColumn made cards
+        // visibly jump position on every snapshot. Sorting by listId last keeps the order
+        // deterministic regardless of what order Firestore happens to hand back.
+        //
+        // Fully-checked-off lists sink to the bottom so the lists still being shopped stay on top.
+        // Lists without a date (targetDate == null) never auto-archive on their own.
+        val active = nonFavourites
+            .filter { it.status == "active" && (it.targetDate == null || it.targetDate >= today) }
+            .sortedWith(
+                compareBy<GroceryList> { it.items.isNotEmpty() && it.items.all { item -> item.isCollected } }
+                    .thenBy { it.listId }
+            )
+        val archived = nonFavourites
+            .filter { it.status == "expired" || (it.targetDate != null && it.targetDate < today) }
+            .sortedBy { it.listId }
+        val favourites = processedLists.filter { it.isFavourite }.sortedBy { it.listId }
+        ListUiState(activeLists = active, archivedLists = archived, favouriteLists = favourites)
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), ListUiState())
 
     private val _selectedListId = MutableStateFlow<String?>(null)
     val selectedListId: StateFlow<String?> = _selectedListId.asStateFlow()
 
-    fun addNewList(context: Context, shopName: String, date: Long, items: List<GroceryItem>) {
+    // Exposed so DashboardScreen can fold this into the same bottom-nav visibility
+    // calculation it already uses for selectedListId, instead of the nav bar being driven
+    // by state that's private to CurrentListsScreen.
+    private val _isCreatingList = MutableStateFlow(false)
+    val isCreatingList: StateFlow<Boolean> = _isCreatingList.asStateFlow()
+
+    fun setCreatingList(creating: Boolean) {
+        _isCreatingList.value = creating
+    }
+
+    fun addNewList(context: Context, shopName: String, date: Long?, items: List<GroceryItem>, reminderTimeSlot: String = "") {
         viewModelScope.launch {
             val user = authRepository.currentUser.first() ?: return@launch
-            val newListId = UUID.randomUUID().toString()
             val newList = GroceryList(
-                listId = newListId,
                 userId = user.uid,
                 shopName = shopName,
                 targetDate = date,
                 status = "active",
-                items = items.map { if (it.itemId.isEmpty()) it.copy(itemId = UUID.randomUUID().toString()) else it }
+                items = items.map { if (it.itemId.isEmpty()) it.copy(itemId = UUID.randomUUID().toString()) else it },
+                reminderTimeSlot = reminderTimeSlot
             )
             val result = groceryRepository.addGroceryList(newList)
-            if (result.isSuccess) {
-                if (user.notificationsEnabled) {
-                    NotificationScheduler.scheduleReminder(context, newList, user.preferredTimeSlot)
+            // Schedule against the persisted list, not `newList`: addGroceryList assigns its
+            // own Firestore document ID and discards whatever listId `newList` had, so
+            // scheduling against `newList` would tag the reminder with an ID that never
+            // matches the saved list — later cancel/update calls (and the notification's own
+            // deep link) look up the real ID and never find it.
+            result.getOrNull()?.let { savedList ->
+                if (user.notificationsEnabled && reminderTimeSlot.isNotEmpty()) {
+                    val (hour, minute) = user.reminderHourMinute(reminderTimeSlot)
+                    NotificationScheduler.scheduleReminder(context, savedList, hour, minute)
                 }
             }
         }
@@ -85,13 +124,12 @@ class ListViewModel(
         }
     }
 
-    fun updateItemQuantity(listId: String, itemId: String, delta: Double) {
+    fun editItem(listId: String, itemId: String, name: String, quantity: Double, unit: String, emoji: String) {
         viewModelScope.launch {
             val list = rawLists.value.find { it.listId == listId } ?: return@launch
             val updatedItems = list.items.map {
                 if (it.itemId == itemId) {
-                    val newQty = (it.quantity + delta).coerceIn(1.0, 9999.0)
-                    it.copy(quantity = newQty)
+                    it.copy(itemName = name, quantity = quantity.coerceIn(1.0, 9999.0), scaleUnit = unit, emoji = emoji)
                 } else it
             }
             groceryRepository.updateGroceryList(list.copy(items = updatedItems))
@@ -114,39 +152,85 @@ class ListViewModel(
         }
     }
 
-    fun deleteList(listId: String) {
+    fun deleteList(context: Context, listId: String) {
         viewModelScope.launch {
             groceryRepository.deleteGroceryList(listId)
+            NotificationScheduler.cancelReminder(context, listId)
         }
     }
 
-    fun rolloverList(context: Context, expiredList: GroceryList) {
+    fun updateListDetails(context: Context, listId: String, name: String, date: Long?, reminderTimeSlot: String = "") {
         viewModelScope.launch {
-            val user = authRepository.currentUser.first() ?: return@launch
-            val newListId = UUID.randomUUID().toString()
-            val newList = GroceryList(
-                listId = newListId,
-                userId = user.uid,
-                shopName = expiredList.shopName,
-                targetDate = System.currentTimeMillis(),
-                status = "active",
-                items = expiredList.items.map { it.copy(itemId = UUID.randomUUID().toString(), isCollected = false) }
-            )
-            val result = groceryRepository.addGroceryList(newList)
+            val list = rawLists.value.find { it.listId == listId } ?: return@launch
+            val updatedList = list.copy(shopName = name, targetDate = date, reminderTimeSlot = reminderTimeSlot)
+            val result = groceryRepository.updateGroceryList(updatedList)
             if (result.isSuccess) {
-                if (user.notificationsEnabled) {
-                    NotificationScheduler.scheduleReminder(context, newList, user.preferredTimeSlot)
+                val user = authRepository.currentUser.first()
+                if (user?.notificationsEnabled == true && date != null && reminderTimeSlot.isNotEmpty()) {
+                    val (hour, minute) = user.reminderHourMinute(reminderTimeSlot)
+                    NotificationScheduler.scheduleReminder(context, updatedList, hour, minute)
+                } else {
+                    NotificationScheduler.cancelReminder(context, listId)
                 }
             }
         }
     }
 
-    fun applyReminderSettings(context: Context, enabled: Boolean, timeSlot: String) {
-        uiState.value.activeLists.forEach { list ->
-            if (enabled) {
-                NotificationScheduler.scheduleReminder(context, list, timeSlot)
-            } else {
-                NotificationScheduler.cancelReminder(context, list.listId)
+    // Copies `list` into the Favourites section as a reusable, unchecked template.
+    // The original list is untouched; the copy persists until removeFavourite is called.
+    fun addToFavourites(list: GroceryList) {
+        viewModelScope.launch {
+            val alreadyFavourited = rawLists.value.any { it.sourceListId == list.listId }
+            if (alreadyFavourited) return@launch
+            val favourite = list.copy(
+                listId = UUID.randomUUID().toString(),
+                items = list.items.map { it.copy(itemId = UUID.randomUUID().toString(), isCollected = false) },
+                isFavourite = true,
+                sourceListId = list.listId
+            )
+            groceryRepository.addGroceryList(favourite)
+        }
+    }
+
+    fun removeFavourite(favouriteListId: String) {
+        viewModelScope.launch {
+            groceryRepository.deleteGroceryList(favouriteListId)
+        }
+    }
+
+    fun rolloverList(expiredList: GroceryList) {
+        viewModelScope.launch {
+            val user = authRepository.currentUser.first() ?: return@launch
+            // No date is assumed on reuse (matches a freshly created list with no date
+            // picked): stamping "now" here used to silently drop the reminder whenever the
+            // preferred time slot for today had already passed, with no indication to the
+            // user that it hadn't been scheduled. Leaving it unset shows "No date set" and
+            // schedules nothing, which is honest; the user can set a real date via Edit List.
+            val newList = GroceryList(
+                userId = user.uid,
+                shopName = expiredList.shopName,
+                targetDate = null,
+                status = "active",
+                items = expiredList.items.map { it.copy(itemId = UUID.randomUUID().toString(), isCollected = false) }
+            )
+            groceryRepository.addGroceryList(newList)
+        }
+    }
+
+    // Re-applies reminders for every active list against its own reminderTimeSlot (if any)
+    // and the user's current per-slot clock times. Called on the global enable/disable
+    // toggle, and again whenever a per-slot time is edited in Settings so already-scheduled
+    // reminders pick up the new time.
+    fun applyReminderSettings(context: Context, enabled: Boolean) {
+        viewModelScope.launch {
+            val user = authRepository.currentUser.first() ?: return@launch
+            uiState.value.activeLists.forEach { list ->
+                if (enabled && list.reminderTimeSlot.isNotEmpty() && list.targetDate != null) {
+                    val (hour, minute) = user.reminderHourMinute(list.reminderTimeSlot)
+                    NotificationScheduler.scheduleReminder(context, list, hour, minute)
+                } else {
+                    NotificationScheduler.cancelReminder(context, list.listId)
+                }
             }
         }
     }
@@ -160,8 +244,21 @@ class ListViewModel(
         return cal.timeInMillis
     }
 
-    fun validateDate(date: Long): Boolean {
-        return date >= getTodayMidnight()
+    // Compose's DatePicker reports the day being validated as a UTC-midnight timestamp
+    // (see SelectableDates.isSelectableDate), not a local-timezone one. Comparing that
+    // against local-timezone midnight (getTodayMidnight) rejects "today" as unselectable
+    // for any timezone behind UTC. Anchoring "today" onto the same UTC-midnight frame the
+    // picker itself uses keeps the two comparable regardless of device timezone.
+    private fun getTodayMidnightUtc(): Long {
+        val local = Calendar.getInstance()
+        val utc = Calendar.getInstance(java.util.TimeZone.getTimeZone("UTC"))
+        utc.clear()
+        utc.set(local.get(Calendar.YEAR), local.get(Calendar.MONTH), local.get(Calendar.DAY_OF_MONTH), 0, 0, 0)
+        return utc.timeInMillis
+    }
+
+    fun validateDate(utcDateMillis: Long): Boolean {
+        return utcDateMillis >= getTodayMidnightUtc()
     }
 
     fun selectList(id: String?) {

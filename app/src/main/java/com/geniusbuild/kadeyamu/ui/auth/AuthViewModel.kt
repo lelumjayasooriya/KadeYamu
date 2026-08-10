@@ -1,10 +1,18 @@
 package com.geniusbuild.kadeyamu.ui.auth
 
+import androidx.annotation.StringRes
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.geniusbuild.kadeyamu.R
 import com.geniusbuild.kadeyamu.data.model.UserProfile
 import com.geniusbuild.kadeyamu.data.repository.AuthRepository
 import com.geniusbuild.kadeyamu.data.repository.RepositoryProvider
+import com.google.firebase.FirebaseNetworkException
+import com.google.firebase.FirebaseTooManyRequestsException
+import com.google.firebase.auth.FirebaseAuthInvalidCredentialsException
+import com.google.firebase.auth.FirebaseAuthInvalidUserException
+import com.google.firebase.auth.FirebaseAuthUserCollisionException
+import com.google.firebase.auth.FirebaseAuthWeakPasswordException
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -16,14 +24,34 @@ sealed class AuthState {
     object Loading : AuthState()
     data class Authenticated(val user: UserProfile) : AuthState()
     object Unauthenticated : AuthState()
-    data class Error(val message: String) : AuthState()
+    data class Error(@StringRes val messageRes: Int) : AuthState()
 }
 
 sealed class PasswordResetState {
     object Idle : PasswordResetState()
     object Loading : PasswordResetState()
     object Success : PasswordResetState()
-    data class Error(val message: String) : PasswordResetState()
+    data class Error(@StringRes val messageRes: Int) : PasswordResetState()
+}
+
+// Raw Firebase exception messages are developer-facing English text, so they are
+// never shown to the user; each failure maps to a localized string resource here.
+@StringRes
+private fun authErrorRes(e: Throwable, @StringRes fallback: Int): Int = when (e) {
+    // Must precede FirebaseAuthInvalidCredentialsException, which it extends.
+    is FirebaseAuthWeakPasswordException -> R.string.auth_error_weak_password
+    is FirebaseAuthInvalidCredentialsException -> when (e.errorCode) {
+        "ERROR_INVALID_EMAIL" -> R.string.auth_error_invalid_email
+        else -> R.string.auth_error_invalid_credentials
+    }
+    is FirebaseAuthInvalidUserException -> when (e.errorCode) {
+        "ERROR_USER_DISABLED" -> R.string.auth_error_user_disabled
+        else -> R.string.auth_error_user_not_found
+    }
+    is FirebaseAuthUserCollisionException -> R.string.auth_error_email_in_use
+    is FirebaseNetworkException -> R.string.auth_error_network
+    is FirebaseTooManyRequestsException -> R.string.auth_error_too_many_requests
+    else -> fallback
 }
 
 class AuthViewModel(
@@ -61,7 +89,7 @@ class AuthViewModel(
             result.onSuccess { user ->
                 _authState.value = AuthState.Authenticated(user)
             }.onFailure {
-                _authState.value = AuthState.Error(it.message ?: "Login failed")
+                _authState.value = AuthState.Error(authErrorRes(it, R.string.auth_error_login_failed))
             }
         }
     }
@@ -73,7 +101,19 @@ class AuthViewModel(
             result.onSuccess { user ->
                 _authState.value = AuthState.Authenticated(user)
             }.onFailure {
-                _authState.value = AuthState.Error(it.message ?: "Registration failed")
+                _authState.value = AuthState.Error(authErrorRes(it, R.string.auth_error_register_failed))
+            }
+        }
+    }
+
+    fun signInWithGoogle(idToken: String) {
+        viewModelScope.launch {
+            _authState.value = AuthState.Loading
+            val result = authRepository.signInWithGoogle(idToken)
+            result.onSuccess { user ->
+                _authState.value = AuthState.Authenticated(user)
+            }.onFailure {
+                _authState.value = AuthState.Error(authErrorRes(it, R.string.auth_error_google_signin_failed))
             }
         }
     }
@@ -90,7 +130,7 @@ class AuthViewModel(
             val result = authRepository.sendPasswordResetEmail(email)
             _passwordResetState.value = result.fold(
                 onSuccess = { PasswordResetState.Success },
-                onFailure = { PasswordResetState.Error(it.message ?: "Failed to send reset email") }
+                onFailure = { PasswordResetState.Error(authErrorRes(it, R.string.auth_error_reset_failed)) }
             )
         }
     }

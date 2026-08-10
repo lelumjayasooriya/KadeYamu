@@ -12,13 +12,24 @@ interface AuthRepository {
     val currentUser: Flow<UserProfile?>
     suspend fun login(email: String, password: String): Result<UserProfile>
     suspend fun register(name: String, email: String, password: String): Result<UserProfile>
+    suspend fun signInWithGoogle(idToken: String): Result<UserProfile>
     suspend fun logout()
     suspend fun updateProfile(name: String): Result<Unit>
     suspend fun updateFavoriteStores(stores: List<String>): Result<Unit>
-    suspend fun updateThemePreference(theme: String): Result<Unit>
-    suspend fun updateNotificationSettings(enabled: Boolean, timeSlot: String): Result<Unit>
+    suspend fun updateNotificationsEnabled(enabled: Boolean): Result<Unit>
+    suspend fun updateReminderTime(slot: String, time: String): Result<Unit>
     suspend fun sendPasswordResetEmail(email: String): Result<Unit>
     suspend fun updatePassword(newPassword: String): Result<Unit>
+    // False for accounts that only ever signed in via Google — there's no password to change/reset.
+    fun hasPasswordProvider(): Boolean
+    // Marks the first-run onboarding flow as finished for the current account.
+    suspend fun setOnboardingCompleted(): Result<Unit>
+    // Permanently deletes the current account: all of the user's stored data plus the
+    // auth account itself, so the same email can register again from scratch. Deleting
+    // an auth user requires a recent sign-in, so exactly one of the two credentials must
+    // be supplied for re-authentication: [password] for email/password accounts,
+    // [googleIdToken] (a fresh token from Credential Manager) for Google accounts.
+    suspend fun deleteAccount(password: String?, googleIdToken: String?): Result<Unit>
 }
 
 interface GroceryRepository {
@@ -44,6 +55,12 @@ class InMemoryAuthRepository : AuthRepository {
         return Result.success(user)
     }
 
+    override suspend fun signInWithGoogle(idToken: String): Result<UserProfile> {
+        val user = UserProfile(uid = UUID.randomUUID().toString(), name = "Google User", email = "google.user@example.com")
+        _currentUser.value = user
+        return Result.success(user)
+    }
+
     override suspend fun logout() {
         _currentUser.value = null
     }
@@ -58,16 +75,20 @@ class InMemoryAuthRepository : AuthRepository {
         return Result.success(Unit)
     }
 
-    override suspend fun updateThemePreference(theme: String): Result<Unit> {
-        _currentUser.value = _currentUser.value?.copy(themePreference = theme)
+    override suspend fun updateNotificationsEnabled(enabled: Boolean): Result<Unit> {
+        _currentUser.value = _currentUser.value?.copy(notificationsEnabled = enabled)
         return Result.success(Unit)
     }
 
-    override suspend fun updateNotificationSettings(enabled: Boolean, timeSlot: String): Result<Unit> {
-        _currentUser.value = _currentUser.value?.copy(
-            notificationsEnabled = enabled,
-            preferredTimeSlot = timeSlot
-        )
+    override suspend fun updateReminderTime(slot: String, time: String): Result<Unit> {
+        _currentUser.value = _currentUser.value?.let { profile ->
+            when (slot) {
+                "Afternoon" -> profile.copy(afternoonReminderTime = time)
+                "Evening" -> profile.copy(eveningReminderTime = time)
+                "Night" -> profile.copy(nightReminderTime = time)
+                else -> profile.copy(morningReminderTime = time)
+            }
+        }
         return Result.success(Unit)
     }
 
@@ -76,6 +97,18 @@ class InMemoryAuthRepository : AuthRepository {
     }
 
     override suspend fun updatePassword(newPassword: String): Result<Unit> {
+        return Result.success(Unit)
+    }
+
+    override fun hasPasswordProvider(): Boolean = true
+
+    override suspend fun setOnboardingCompleted(): Result<Unit> {
+        _currentUser.value = _currentUser.value?.copy(onboardingCompleted = true)
+        return Result.success(Unit)
+    }
+
+    override suspend fun deleteAccount(password: String?, googleIdToken: String?): Result<Unit> {
+        _currentUser.value = null
         return Result.success(Unit)
     }
 }

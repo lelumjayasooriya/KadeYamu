@@ -32,16 +32,14 @@ fun DashboardScreen(
     val scope = rememberCoroutineScope()
     
     val selectedListId by listViewModel.selectedListId.collectAsState()
-    
+    val isCreatingList by listViewModel.isCreatingList.collectAsState()
+
     // Use derivedStateOf for smooth, performant visibility calculation
-    val showNavBar by remember(pagerState.currentPage, selectedListId) {
+    val showNavBar by remember(pagerState.currentPage, selectedListId, isCreatingList) {
         derivedStateOf {
-            tabs.getOrNull(pagerState.currentPage) != Tab.CurrentLists || selectedListId == null
+            (tabs.getOrNull(pagerState.currentPage) != Tab.CurrentLists || selectedListId == null) &&
+                !isCreatingList
         }
-    }
-    
-    val isSwipeEnabled by remember(selectedListId) {
-        derivedStateOf { selectedListId == null }
     }
 
     Box(modifier = Modifier.fillMaxSize()) {
@@ -49,18 +47,34 @@ fun DashboardScreen(
             state = pagerState,
             modifier = Modifier.fillMaxSize(),
             beyondViewportPageCount = 2,
-            userScrollEnabled = isSwipeEnabled
+            // Swiping over list content to change tabs fought with the swipe-to-delete
+            // gesture on list cards, occasionally deleting a list the user meant to page
+            // past. Tabs are switched via the bottom nav bar (tap or its own drag) instead.
+            userScrollEnabled = false
         ) { page ->
             when (tabs[page]) {
                 Tab.CurrentLists -> {
-                    CurrentListsScreen(listViewModel, profileViewModel)
+                    CurrentListsScreen(
+                        listViewModel, 
+                        profileViewModel, 
+                        onShowSnackbar,
+                        onNavigateToHistory = {
+                            scope.launch {
+                                pagerState.animateScrollToPage(tabs.indexOf(Tab.OldLists))
+                            }
+                        }
+                    )
                 }
                 Tab.OldLists -> {
-                    OldListsScreen(listViewModel, onNavigateToCurrent = {
-                        scope.launch {
-                            pagerState.animateScrollToPage(0)
-                        }
-                    })
+                    OldListsScreen(
+                        listViewModel, 
+                        onNavigateToCurrent = {
+                            scope.launch {
+                                pagerState.animateScrollToPage(0)
+                            }
+                        },
+                        onShowSnackbar = onShowSnackbar
+                    )
                 }
                 Tab.Settings -> {
                     SettingsScreen(profileViewModel, listViewModel, onLogout, onShowSnackbar)
@@ -80,6 +94,12 @@ fun DashboardScreen(
                 onTabSelected = { tab ->
                     scope.launch {
                         pagerState.animateScrollToPage(tabs.indexOf(tab))
+                    }
+                },
+                onAddClick = {
+                    scope.launch {
+                        pagerState.animateScrollToPage(tabs.indexOf(Tab.CurrentLists))
+                        listViewModel.setCreatingList(true)
                     }
                 }
             )

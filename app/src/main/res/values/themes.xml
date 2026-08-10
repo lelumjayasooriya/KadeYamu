@@ -1,5 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
 
-    <style name="Theme.KadeYamu" parent="android:Theme.Material.Light.NoActionBar" />
+    <!-- AppCompat-descended parent is required for AppCompatActivity, which MainActivity
+         needs so AppCompatDelegate.setApplicationLocales() can wrap the base context and
+         actually apply the selected locale's resources on API < 33. -->
+    <style name="Theme.KadeYamu" parent="Theme.AppCompat.DayNight.NoActionBar" />
 </resources>

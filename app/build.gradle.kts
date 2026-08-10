@@ -1,3 +1,5 @@
+@file:Suppress("UnstableApiUsage") // bundle.language.enableSplit is still @Incubating in AGP; no stable replacement yet
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
@@ -12,7 +14,7 @@ android {
         applicationId = "com.geniusbuild.kadeyamu"
         minSdk = 24
         targetSdk = 37
-        versionCode = 2
+        versionCode = 14
         versionName = "1.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
@@ -27,6 +29,16 @@ android {
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
             )
+        }
+    }
+    bundle {
+        language {
+            // Keep all locale resources in every install so in-app language
+            // switching (AppCompatDelegate.setApplicationLocales) works
+            // regardless of the device's system language at install time.
+            // Without this, Play's per-language split delivery only installs
+            // the split matching the device's system locale.
+            enableSplit = false
         }
     }
     compileOptions {
@@ -51,11 +63,15 @@ dependencies {
     implementation(platform(libs.firebase.bom))
     implementation(libs.firebase.auth)
     implementation(libs.firebase.firestore)
+    implementation(libs.androidx.credentials)
+    implementation(libs.androidx.credentials.play.services.auth)
+    implementation(libs.googleid)
     implementation(libs.androidx.compose.ui.graphics)
     implementation(libs.androidx.compose.ui.tooling.preview)
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.lifecycle.runtime.ktx)
     implementation(libs.androidx.work.runtime.ktx)
+    implementation(libs.androidx.appcompat)
     testImplementation(libs.junit)
     androidTestImplementation(platform(libs.androidx.compose.bom))
     androidTestImplementation(libs.androidx.compose.ui.test.junit4)

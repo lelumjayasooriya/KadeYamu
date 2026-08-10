@@ -11,6 +11,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -30,13 +31,13 @@ fun AppLogo(
     ) {
         Image(
             painter = painterResource(id = R.drawable.ic_app_logo),
-            contentDescription = "App Logo",
+            contentDescription = stringResource(R.string.app_logo_content_desc),
             modifier = if (clipToCircle) imageModifier.clip(CircleShape) else imageModifier
         )
         if (showText) {
             Spacer(modifier = Modifier.height(16.dp))
             Text(
-                text = "Kade Yamu",
+                text = stringResource(R.string.app_name),
                 style = MaterialTheme.typography.headlineLarge.copy(
                     fontWeight = FontWeight.ExtraBold,
                     letterSpacing = (-0.05).sp

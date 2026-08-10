@@ -1,3 +1,218 @@
-<resources>
+<resources xmlns:tools="http://schemas.android.com/tools">
     <string name="app_name">Kade Yamu</string>
+
+    <!-- Shared / common -->
+    <string name="action_back">Back</string>
+    <string name="action_cancel">Cancel</string>
+    <string name="action_ok">OK</string>
+    <string name="action_save">Save</string>
+    <string name="action_add">Add</string>
+    <string name="action_delete">Delete</string>
+    <string name="action_settings">Settings</string>
+    <string name="label_email">Email Address</string>
+    <string name="label_password">Password</string>
+    <string name="action_show_password">Show password</string>
+    <string name="action_hide_password">Hide password</string>
+    <!-- "more" doesn't inflect by count in English, so one/other are identical on purpose. -->
+    <string name="more_items_count" tools:ignore="PluralsCandidate">+%1$d more</string>
+
+    <!-- Auth: Get Started -->
+    <string name="get_started_subtitle">Your smart grocery companion</string>
+    <string name="get_started_login">Login</string>
+    <string name="get_started_create_account">Create Account</string>
+
+    <!-- Auth: Login -->
+    <string name="login_title">Welcome Back!</string>
+    <string name="login_subtitle">Glad to see you, Again!</string>
+    <string name="login_forgot_password">Forgot Password?</string>
+    <string name="auth_no_account_prefix">Don\'t have an account?</string>
+    <string name="auth_register_now">Register now</string>
+
+    <!-- Auth: Register -->
+    <string name="register_title">Hello!</string>
+    <string name="register_subtitle">Register to get started</string>
+    <string name="label_full_name">Name</string>
+    <string name="action_register">Register</string>
+    <string name="auth_have_account_prefix">Already have an account?</string>
+    <string name="auth_login_now">Login now</string>
+
+    <!-- Auth: Google Sign-In -->
+    <string name="auth_or_divider">OR</string>
+    <string name="auth_continue_with_google">Continue with Google</string>
+    <string name="auth_error_google_signin_failed">Google sign-in failed</string>
+    <string name="auth_error_no_google_account">No Google account found on this device. Add one in Settings, then try again.</string>
+
+    <!-- Auth: Forgot Password -->
+    <string name="forgot_password_title">Forgot Password</string>
+    <string name="forgot_password_sent_desc">We sent a password reset link to %1$s. Open it to set a new password, then come back and log in.</string>
+    <string name="forgot_password_sent_toast">Reset link sent! Check your inbox.</string>
+    <string name="forgot_password_back_to_login">Back to Login</string>
+    <string name="forgot_password_use_different_email">Use a different email</string>
+    <string name="forgot_password_desc">Enter your email and we\'ll send you a link to reset your password</string>
+    <string name="forgot_password_send">Send Reset Link</string>
+
+    <!-- Auth: error messages -->
+    <string name="auth_error_invalid_credentials">Incorrect email or password. Please try again.</string>
+    <string name="auth_error_invalid_email">Please enter a valid email address.</string>
+    <string name="auth_error_user_not_found">No account found with this email.</string>
+    <string name="auth_error_user_disabled">This account has been disabled. Please contact support.</string>
+    <string name="auth_error_email_in_use">An account with this email already exists. Try logging in instead.</string>
+    <string name="auth_error_weak_password">Password is too weak. Use at least 6 characters.</string>
+    <string name="auth_error_network">No internet connection. Check your network and try again.</string>
+    <string name="auth_error_too_many_requests">Too many attempts. Please wait a moment and try again.</string>
+    <string name="auth_error_login_failed">Couldn\'t log in. Please try again.</string>
+    <string name="auth_error_register_failed">Couldn\'t create your account. Please try again.</string>
+    <string name="auth_error_reset_failed">Couldn\'t send the reset email. Please try again.</string>
+
+    <!-- Bottom navigation tabs -->
+    <string name="tab_lists">Lists</string>
+    <string name="tab_history">History</string>
+    <string name="tab_settings">Settings</string>
+
+    <!-- Branding -->
+    <string name="app_logo_content_desc">App Logo</string>
+
+    <!-- Current Lists screen -->
+    <string name="lists_header_title">Shopping Lists</string>
+    <string name="lists_header_subtitle">Manage your active grocery lists</string>
+    <string name="action_add_new">List</string>
+    <string name="segment_favourites">Favourites</string>
+    <string name="favourites_empty_title">No favourites yet</string>
+    <string name="favourites_empty_desc">Tap the heart on a list to save it here for quick reuse.</string>
+    <string name="action_reuse_list">Reuse List</string>
+    <string name="reuse_list_dialog_title">Reuse List?</string>
+    <string name="reuse_list_dialog_desc">This will create a fresh copy of \'%1$s\' in your active lists.</string>
+    <string name="action_remove_favourite">Remove from favourites</string>
+    <string name="action_add_favourite">Add to favourites</string>
+    <string name="no_active_lists_title">No active lists</string>
+    <string name="no_active_lists_desc">Start a new list, or pick one below to add it back to your active lists.</string>
+    <string name="suggested_lists_title">Suggestions</string>
+
+    <!-- List action snackbar messages -->
+    <string name="list_deleted_message">List deleted</string>
+    <string name="favourite_removed_message">Removed from favourites</string>
+    <string name="list_reused_message">List added to your active lists</string>
+
+    <!-- Create New List sheet -->
+    <string name="create_list_title">Create New List</string>
+    <string name="label_list_name">List Name</string>
+    <string name="placeholder_list_name">Select or enter a name</string>
+    <string name="label_shopping_date">Shopping Date</string>
+    <string name="no_date_set">No date set</string>
+    <string name="action_clear_date">Clear date</string>
+    <string name="label_reminder">Reminder</string>
+    <string name="reminder_needs_date_hint">Set a shopping date to enable a reminder</string>
+    <string name="emoji_picker_title">Choose an emoji</string>
+    <string name="action_choose_emoji">Choose emoji</string>
+    <string name="label_quick_add_items">Add Items</string>
+    <string name="action_add_item">Add Item</string>
+    <string name="no_items_title">No items added yet.</string>
+    <string name="no_items_desc">Start building your list above!</string>
+    <string name="action_create_list">Create List</string>
+
+    <!-- Edit List dialog -->
+    <string name="edit_list_title">Edit List</string>
+
+    <!-- History (Old Lists) screen -->
+    <string name="history_header_title">History</string>
+    <string name="history_header_subtitle">Your saved grocery lists are here</string>
+    <string name="action_restore">Restore</string>
+
+    <!-- List detail -->
+    <string name="all_items_collected">All items collected! 🎉</string>
+    <plurals name="items_collected_progress">
+        <item quantity="one">%1$d of %2$d item</item>
+        <item quantity="other">%1$d of %2$d items</item>
+    </plurals>
+    <string name="shopping_progress_title">Shopping Progress</string>
+    <string name="section_collected">Collected</string>
+
+    <!-- Edit Item dialog -->
+    <string name="edit_item_title">Edit Item</string>
+    <string name="label_item_name">Item Name</string>
+    <string name="label_quantity">Quantity</string>
+
+    <!-- Settings -->
+    <string name="settings_title">Settings</string>
+    <string name="settings_subtitle">Manage your account and app behavior</string>
+    <string name="action_logout">Logout</string>
+    <string name="section_reminders">Reminders</string>
+    <string name="section_appearance">Appearance</string>
+    <string name="section_general">General Settings</string>
+    <string name="section_security">Security</string>
+    <string name="section_shopping_preferences">Shopping Preferences</string>
+    <string name="section_language">Language</string>
+    <string name="settings_allow_reminders_title">Allow Reminders</string>
+    <string name="settings_allow_reminders_desc">Notify me about shopping lists</string>
+    <string name="settings_reminder_times_title">Reminder Times</string>
+    <string name="time_slot_morning">Morning</string>
+    <string name="time_slot_afternoon">Afternoon</string>
+    <string name="time_slot_evening">Evening</string>
+    <string name="time_slot_night">Night</string>
+    <string name="settings_theme_title">Theme Mode</string>
+    <string name="theme_system">System</string>
+    <string name="theme_light">Light</string>
+    <string name="theme_dark">Dark</string>
+    <string name="settings_display_name_title">Display Name</string>
+    <string name="settings_password_title">Password</string>
+    <string name="settings_password_desc">Change your account password</string>
+    <string name="action_reset_password">Reset Password</string>
+    <string name="settings_favorite_stores_title">Favorite Stores</string>
+    <string name="placeholder_store_name">Enter store name…</string>
+    <string name="footer_copyright">Copyright 2026 Kade Yamu</string>
+    <string name="footer_version">v1.0 · Genius Build</string>
+    <string name="language_english">English</string>
+    <string name="language_sinhala">සිංහල</string>
+
+    <!-- Delete account -->
+    <string name="section_danger_zone">Danger Zone</string>
+    <string name="settings_delete_account_title">Delete Account</string>
+    <string name="settings_delete_account_desc">Permanently delete your account and all your data. This cannot be undone.</string>
+    <string name="action_delete_account">Delete My Account</string>
+    <string name="delete_account_confirm_title">Delete account?</string>
+    <string name="delete_account_confirm_desc">All your lists and data will be permanently deleted. You can register again later with the same email.</string>
+    <string name="delete_account_password_prompt">Enter your password to confirm</string>
+    <string name="delete_account_google_prompt">You\'ll be asked to confirm with your Google account.</string>
+    <string name="delete_account_error_fallback">Couldn\'t delete account. Please try again.</string>
+
+    <!-- First-run onboarding -->
+    <string name="onboarding_features_title">Welcome to KadeYamu!</string>
+    <string name="onboarding_features_subtitle">Your smart grocery shopping companion</string>
+    <string name="onboarding_feature_create">Create shopping lists with dates and reminders</string>
+    <string name="onboarding_feature_check">Tap an item to check it off while shopping</string>
+    <string name="onboarding_feature_edit">Long-press an item to edit it</string>
+    <string name="onboarding_feature_delete">Swipe left to delete lists or items</string>
+    <string name="onboarding_feature_favourites">Save favourites and reuse past lists from History</string>
+    <string name="onboarding_appearance_title">Choose your appearance</string>
+    <string name="onboarding_appearance_subtitle">You can change this anytime in Settings</string>
+    <string name="onboarding_notifications_title">Shopping reminders</string>
+    <string name="onboarding_notifications_subtitle">Get notified on the day of a planned shopping trip. Tap a time to adjust it.</string>
+    <string name="onboarding_next">Next</string>
+    <string name="onboarding_back">Back</string>
+    <string name="onboarding_finish">Get Started</string>
+
+    <!-- Change password dialog -->
+    <string name="label_new_password">New Password</string>
+    <string name="label_confirm_password">Confirm Password</string>
+    <string name="error_password_too_short">Password must be at least 6 characters</string>
+    <string name="error_passwords_mismatch">Passwords do not match</string>
+    <string name="error_password_update_failed">Failed to update password</string>
+    <string name="error_reminder_settings_update_failed">Couldn\'t update reminder settings. Please try again.</string>
+
+    <!-- Settings snackbar messages -->
+    <string name="password_updated_success">Password updated successfully</string>
+    <string name="reminders_off_permission_revoked">Reminders were turned off because notification permission was revoked</string>
+    <string name="notification_permission_needed">Notification permission is needed to send reminders</string>
+    <string name="notifications_blocked">Notifications are blocked. Enable them in system settings.</string>
+
+    <!-- No internet dialog -->
+    <string name="no_internet_title">No Internet Connection</string>
+    <string name="no_internet_desc">Kade Yamu needs an active internet connection to sync your grocery lists. Please check your settings and try again.</string>
+    <string name="action_try_again">Try Again</string>
+
+    <!-- Notifications -->
+    <string name="notification_channel_name">Grocery Reminders</string>
+    <string name="notification_title">Shopping Reminder</string>
+    <string name="notification_body">Don\'t forget to visit %1$s today!</string>
+    <string name="notification_default_shop_name">Grocery List</string>
 </resources>

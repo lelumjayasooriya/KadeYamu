@@ -14,7 +14,16 @@ sealed class PasswordChangeState {
     object Idle : PasswordChangeState()
     object Loading : PasswordChangeState()
     object Success : PasswordChangeState()
-    data class Error(val message: String) : PasswordChangeState()
+    // Null when the underlying exception has no message — the UI supplies a
+    // localized fallback in that case rather than a hardcoded English string.
+    data class Error(val message: String?) : PasswordChangeState()
+}
+
+sealed class DeleteAccountState {
+    object Idle : DeleteAccountState()
+    object Loading : DeleteAccountState()
+    object Success : DeleteAccountState()
+    data class Error(val message: String?) : DeleteAccountState()
 }
 
 class ProfileViewModel(
@@ -27,10 +36,19 @@ class ProfileViewModel(
     private val _passwordChangeState = MutableStateFlow<PasswordChangeState>(PasswordChangeState.Idle)
     val passwordChangeState: StateFlow<PasswordChangeState> = _passwordChangeState.asStateFlow()
 
+    private val _deleteAccountState = MutableStateFlow<DeleteAccountState>(DeleteAccountState.Idle)
+    val deleteAccountState: StateFlow<DeleteAccountState> = _deleteAccountState.asStateFlow()
+
+    // False for accounts that only ever signed in via Google — settings hides the
+    // change-password option for them since there's no password to change.
+    private val _hasPasswordProvider = MutableStateFlow(true)
+    val hasPasswordProvider: StateFlow<Boolean> = _hasPasswordProvider.asStateFlow()
+
     init {
         viewModelScope.launch {
             authRepository.currentUser.collect { user ->
                 _userProfile.value = user
+                _hasPasswordProvider.value = authRepository.hasPasswordProvider()
             }
         }
     }
@@ -57,16 +75,37 @@ class ProfileViewModel(
         }
     }
 
-    fun updateTheme(theme: String) {
+    fun updateNotificationsEnabled(enabled: Boolean, onResult: (Result<Unit>) -> Unit = {}) {
         viewModelScope.launch {
-            authRepository.updateThemePreference(theme)
+            onResult(authRepository.updateNotificationsEnabled(enabled))
         }
     }
 
-    fun updateNotificationSettings(enabled: Boolean, timeSlot: String) {
+    fun updateReminderTime(slot: String, time: String, onResult: (Result<Unit>) -> Unit = {}) {
         viewModelScope.launch {
-            authRepository.updateNotificationSettings(enabled, timeSlot)
+            onResult(authRepository.updateReminderTime(slot, time))
         }
+    }
+
+    fun completeOnboarding() {
+        viewModelScope.launch {
+            authRepository.setOnboardingCompleted()
+        }
+    }
+
+    fun deleteAccount(password: String?, googleIdToken: String?) {
+        viewModelScope.launch {
+            _deleteAccountState.value = DeleteAccountState.Loading
+            val result = authRepository.deleteAccount(password, googleIdToken)
+            _deleteAccountState.value = result.fold(
+                onSuccess = { DeleteAccountState.Success },
+                onFailure = { DeleteAccountState.Error(it.message) }
+            )
+        }
+    }
+
+    fun resetDeleteAccountState() {
+        _deleteAccountState.value = DeleteAccountState.Idle
     }
 
     fun changePassword(newPassword: String) {
@@ -75,7 +114,7 @@ class ProfileViewModel(
             val result = authRepository.updatePassword(newPassword)
             _passwordChangeState.value = result.fold(
                 onSuccess = { PasswordChangeState.Success },
-                onFailure = { PasswordChangeState.Error(it.message ?: "Failed to update password") }
+                onFailure = { PasswordChangeState.Error(it.message) }
             )
         }
     }

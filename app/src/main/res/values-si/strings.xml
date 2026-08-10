@@ -1,0 +1,216 @@
+<resources xmlns:tools="http://schemas.android.com/tools">
+    <string name="app_name">කඩේ යමු</string>
+
+    <!-- Shared / common -->
+    <string name="action_back">ආපසු</string>
+    <string name="action_cancel">අවලංගු කරන්න</string>
+    <string name="action_ok">හරි</string>
+    <string name="action_save">සුරකින්න</string>
+    <string name="action_add">එකතු කරන්න</string>
+    <string name="action_delete">මකන්න</string>
+    <string name="action_settings">සැකසුම්</string>
+    <string name="label_email">විද්‍යුත් තැපැල් ලිපිනය</string>
+    <string name="label_password">මුරපදය</string>
+    <string name="action_show_password">මුරපදය පෙන්වන්න</string>
+    <string name="action_hide_password">මුරපදය සඟවන්න</string>
+    <string name="more_items_count" tools:ignore="PluralsCandidate">තවත් %1$d ක්</string>
+
+    <!-- Auth: Get Started -->
+    <string name="get_started_subtitle">ඔබේ බුද්ධිමත් සාප්පු සගයා</string>
+    <string name="get_started_login">ලොග් වන්න</string>
+    <string name="get_started_create_account">ගිණුමක් සාදන්න</string>
+
+    <!-- Auth: Login -->
+    <string name="login_title">නැවත සාදරයෙන් පිළිගනිමු!</string>
+    <string name="login_subtitle">නැවතත් ඔබව දැකීමට සතුටුයි!</string>
+    <string name="login_forgot_password">මුරපදය අමතකද?</string>
+    <string name="auth_no_account_prefix">ගිණුමක් නැද්ද?</string>
+    <string name="auth_register_now">දැන් ලියාපදිංචි වන්න</string>
+
+    <!-- Auth: Register -->
+    <string name="register_title">ආයුබෝවන්!</string>
+    <string name="register_subtitle">ආරම්භ කිරීමට ලියාපදිංචි වන්න</string>
+    <string name="auth_have_account_prefix">දැනටමත් ගිණුමක් තිබේද?</string>
+    <string name="auth_login_now">දැන් ලොග් වන්න</string>
+
+    <!-- Auth: Google Sign-In -->
+    <string name="auth_or_divider">හෝ</string>
+    <string name="auth_continue_with_google">Google සමඟ ඉදිරියට යන්න</string>
+    <string name="auth_error_google_signin_failed">Google ලොග් වීම අසාර්ථක විය</string>
+    <string name="auth_error_no_google_account">මෙම උපකරණයේ Google ගිණුමක් හමු නොවීය. සැකසුම් තුළ එකක් එකතු කර නැවත උත්සාහ කරන්න.</string>
+    <string name="label_full_name">නම</string>
+
+    <!-- Delete account -->
+    <string name="section_danger_zone">අවදානම් කලාපය</string>
+    <string name="settings_delete_account_title">ගිණුම මකන්න</string>
+    <string name="settings_delete_account_desc">ඔබේ ගිණුම සහ සියලුම දත්ත ස්ථිරවම මකා දමන්න. මෙය අහෝසි කළ නොහැක.</string>
+    <string name="action_delete_account">මගේ ගිණුම මකන්න</string>
+    <string name="delete_account_confirm_title">ගිණුම මකන්නද?</string>
+    <string name="delete_account_confirm_desc">ඔබේ සියලුම ලැයිස්තු සහ දත්ත ස්ථිරවම මකා දැමෙනු ඇත. පසුව එම විද්‍යුත් තැපෑලෙන්ම නැවත ලියාපදිංචි විය හැක.</string>
+    <string name="delete_account_password_prompt">තහවුරු කිරීමට ඔබේ මුරපදය ඇතුළත් කරන්න</string>
+    <string name="delete_account_google_prompt">ඔබේ Google ගිණුමෙන් තහවුරු කිරීමට අසනු ඇත.</string>
+    <string name="delete_account_error_fallback">ගිණුම මැකීමට නොහැකි විය. නැවත උත්සාහ කරන්න.</string>
+
+    <!-- First-run onboarding -->
+    <string name="onboarding_features_title">KadeYamu වෙත සාදරයෙන් පිළිගනිමු!</string>
+    <string name="onboarding_features_subtitle">ඔබේ ස්මාර්ට් සිල්ලර බඩු මිලදී ගැනීමේ සහායකයා</string>
+    <string name="onboarding_feature_create">දින සහ මතක් කිරීම් සමඟ සාප්පු ලැයිස්තු සාදන්න</string>
+    <string name="onboarding_feature_check">මිලදී ගැනීමේදී අයිතමයක් සලකුණු කිරීමට තට්ටු කරන්න</string>
+    <string name="onboarding_feature_edit">අයිතමයක් සංස්කරණය කිරීමට එය මත දිගු වේලාවක් ඔබන්න</string>
+    <string name="onboarding_feature_delete">ලැයිස්තු හෝ අයිතම මැකීමට වමට ස්වයිප් කරන්න</string>
+    <string name="onboarding_feature_favourites">ප්‍රියතමයන් සුරකින්න, ඉතිහාසයෙන් පැරණි ලැයිස්තු නැවත භාවිතා කරන්න</string>
+    <string name="onboarding_appearance_title">ඔබේ පෙනුම තෝරන්න</string>
+    <string name="onboarding_appearance_subtitle">මෙය ඕනෑම වේලාවක සැකසුම් තුළින් වෙනස් කළ හැක</string>
+    <string name="onboarding_notifications_title">සාප්පු මතක් කිරීම්</string>
+    <string name="onboarding_notifications_subtitle">සැලසුම් කළ සාප්පු දිනයේදී දැනුම්දීමක් ලබා ගන්න. වේලාව වෙනස් කිරීමට එය මත තට්ටු කරන්න.</string>
+    <string name="onboarding_next">ඊළඟ</string>
+    <string name="onboarding_back">ආපසු</string>
+    <string name="onboarding_finish">පටන් ගන්න</string>
+    <string name="action_register">ලියාපදිංචි වන්න</string>
+
+    <!-- Auth: Forgot Password -->
+    <string name="forgot_password_title">මුරපදය අමතකද?</string>
+    <string name="forgot_password_sent_desc">මුරපදය යළි සකසන සබැඳිය %1$s වෙත යවා ඇත. නව මුරපදයක් සැකසීමට එය විවෘත කර, පසුව ආපසු පැමිණ ලොග් වන්න.</string>
+    <string name="forgot_password_sent_toast">යළි සකසන සබැඳිය යවා ඇත! ඔබේ email inbox එක බලන්න.</string>
+    <string name="forgot_password_back_to_login">ලොග් වීමට ආපසු</string>
+    <string name="forgot_password_use_different_email">වෙනත් email ලිපිනයක් භාවිත කරන්න</string>
+    <string name="forgot_password_desc">ඔබේ email ලිපිනය ඇතුළත් කරන්න, අපි මුරපදය යළි සකසන සබැඳියක් එවන්නෙමු</string>
+    <string name="forgot_password_send">යළි සකසන සබැඳිය එවන්න</string>
+
+    <!-- Auth: error messages -->
+    <string name="auth_error_invalid_credentials">Email එක හෝ මුරපදය වැරදියි. නැවත උත්සාහ කරන්න.</string>
+    <string name="auth_error_invalid_email">වලංගු email ලිපිනයක් ඇතුළත් කරන්න.</string>
+    <string name="auth_error_user_not_found">මෙම email එක සමඟ ගිණුමක් හමු නොවීය.</string>
+    <string name="auth_error_user_disabled">මෙම ගිණුම අක්‍රිය කර ඇත. කරුණාකර සහාය අමතන්න.</string>
+    <string name="auth_error_email_in_use">මෙම email එක සමඟ දැනටමත් ගිණුමක් ඇත. ඒ වෙනුවට ලොග් වීමට උත්සාහ කරන්න.</string>
+    <string name="auth_error_weak_password">මුරපදය දුර්වලයි. අවම වශයෙන් අකුරු 6ක් භාවිතා කරන්න.</string>
+    <string name="auth_error_network">අන්තර්ජාල සම්බන්ධතාවයක් නැත. ඔබේ ජාලය පරීක්ෂා කර නැවත උත්සාහ කරන්න.</string>
+    <string name="auth_error_too_many_requests">උත්සාහයන් වැඩි වැඩියි. මොහොතක් රැඳී සිට නැවත උත්සාහ කරන්න.</string>
+    <string name="auth_error_login_failed">ලොග් වීමට නොහැකි විය. නැවත උත්සාහ කරන්න.</string>
+    <string name="auth_error_register_failed">ගිණුම සෑදීමට නොහැකි විය. නැවත උත්සාහ කරන්න.</string>
+    <string name="auth_error_reset_failed">යළි සකසන email එක යැවීමට නොහැකි විය. නැවත උත්සාහ කරන්න.</string>
+
+    <!-- Bottom navigation tabs -->
+    <string name="tab_lists">ලැයිස්තු</string>
+    <string name="tab_history">ඉතිහාසය</string>
+    <string name="tab_settings">සැකසුම්</string>
+
+    <!-- Branding -->
+    <string name="app_logo_content_desc">යෙදුමේ ලාංඡනය</string>
+
+    <!-- Current Lists screen -->
+    <string name="lists_header_title">සාප්පු ලැයිස්තු</string>
+    <string name="lists_header_subtitle">ඔබේ ක්‍රියාකාරී සාප්පු ලැයිස්තු කළමනාකරණය කරන්න</string>
+    <string name="action_add_new">ලැයිස්තුව</string>
+    <string name="segment_favourites">ප්‍රියතමයන්</string>
+    <string name="favourites_empty_title">තවම ප්‍රියතමයන් නැත</string>
+    <string name="favourites_empty_desc">ඉක්මනින් නැවත භාවිත කිරීමට ලැයිස්තුවක් මෙහි සුරැකීමට හදවත් සලකුණ ස්පර්ශ කරන්න.</string>
+    <string name="action_reuse_list">නැවත භාවිත කරන්න</string>
+    <string name="reuse_list_dialog_title">ලැයිස්තුව නැවත භාවිත කරන්නද?</string>
+    <string name="reuse_list_dialog_desc">මෙමගින් \'%1$s\' හි නව පිටපතක් ඔබේ ක්‍රියාකාරී ලැයිස්තු වලට එකතු කරනු ඇත.</string>
+    <string name="action_remove_favourite">ප්‍රියතමයන්ගෙන් ඉවත් කරන්න</string>
+    <string name="action_add_favourite">ප්‍රියතමයන්ට එකතු කරන්න</string>
+    <string name="no_active_lists_title">ක්‍රියාකාරී ලැයිස්තු නැත</string>
+    <string name="no_active_lists_desc">නව ලැයිස්තුවක් ආරම්භ කරන්න, නැතහොත් එය ඔබේ ක්‍රියාකාරී ලැයිස්තු වලට නැවත එකතු කිරීමට පහත එකක් තෝරන්න.</string>
+    <string name="suggested_lists_title">යෝජනා</string>
+
+    <!-- List action snackbar messages -->
+    <string name="list_deleted_message">ලැයිස්තුව මකා දමන ලදී</string>
+    <string name="favourite_removed_message">ප්‍රියතමයන්ගෙන් ඉවත් කරන ලදී</string>
+    <string name="list_reused_message">ලැයිස්තුව ඔබේ ක්‍රියාකාරී ලැයිස්තු වලට එකතු කරන ලදී</string>
+
+    <!-- Create New List sheet -->
+    <string name="create_list_title">නව ලැයිස්තුවක් සාදන්න</string>
+    <string name="label_list_name">ලැයිස්තුවේ නම</string>
+    <string name="placeholder_list_name">නමක් තෝරන්න හෝ ඇතුළත් කරන්න</string>
+    <string name="label_shopping_date">සාප්පු යන දිනය</string>
+    <string name="no_date_set">දිනයක් තෝරා නැත</string>
+    <string name="action_clear_date">දිනය ඉවත් කරන්න</string>
+    <string name="label_reminder">මතක් කිරීම</string>
+    <string name="reminder_needs_date_hint">මතක් කිරීමක් සක්‍රීය කිරීමට සාප්පු යන දිනයක් තෝරන්න</string>
+    <string name="emoji_picker_title">ඉමෝජියක් තෝරන්න</string>
+    <string name="action_choose_emoji">ඉමෝජිය තෝරන්න</string>
+    <string name="label_quick_add_items">අයිතම එකතු කරන්න</string>
+    <string name="action_add_item">අයිතමය එකතු කරන්න</string>
+    <string name="no_items_title">තවම අයිතම එකතු කර නැත.</string>
+    <string name="no_items_desc">ඉහළින් ඔබේ ලැයිස්තුව සෑදීම ආරම්භ කරන්න!</string>
+    <string name="action_create_list">ලැයිස්තුව සාදන්න</string>
+
+    <!-- Edit List dialog -->
+    <string name="edit_list_title">ලැයිස්තුව සංස්කරණය කරන්න</string>
+
+    <!-- History (Old Lists) screen -->
+    <string name="history_header_title">ඉතිහාසය</string>
+    <string name="history_header_subtitle">ඔබේ සුරැකි සාප්පු ලැයිස්තු මෙහි ඇත</string>
+    <string name="action_restore">ප්‍රතිස්ථාපනය කරන්න</string>
+
+    <!-- List detail -->
+    <string name="all_items_collected">සියලුම අයිතම එකතු කර ඇත! 🎉</string>
+    <plurals name="items_collected_progress">
+        <item quantity="one">%2$d කින් %1$d අයිතමය</item>
+        <item quantity="other">%2$d කින් %1$d අයිතම</item>
+    </plurals>
+    <string name="shopping_progress_title">සාප්පු ප්‍රගතිය</string>
+    <string name="section_collected">එකතු කළ</string>
+
+    <!-- Edit Item dialog -->
+    <string name="edit_item_title">අයිතමය සංස්කරණය කරන්න</string>
+    <string name="label_item_name">අයිතමයේ නම</string>
+    <string name="label_quantity">ප්‍රමාණය</string>
+
+    <!-- Settings -->
+    <string name="settings_title">සැකසුම්</string>
+    <string name="settings_subtitle">ඔබේ ගිණුම සහ යෙදුමේ හැසිරීම කළමනාකරණය කරන්න</string>
+    <string name="action_logout">පිටවීම</string>
+    <string name="section_reminders">මතක් කිරීම්</string>
+    <string name="section_appearance">පෙනුම</string>
+    <string name="section_general">සාමාන්‍ය සැකසුම්</string>
+    <string name="section_security">ආරක්ෂාව</string>
+    <string name="section_shopping_preferences">සාප්පු කැමැත්ත</string>
+    <string name="section_language">භාෂාව</string>
+    <string name="settings_allow_reminders_title">මතක් කිරීම් ඉඩ දෙන්න</string>
+    <string name="settings_allow_reminders_desc">සාප්පු ලැයිස්තු ගැන මට දැනුම් දෙන්න</string>
+    <string name="settings_reminder_times_title">මතක් කිරීමේ වේලාවන්</string>
+    <string name="time_slot_morning">උදෑසන</string>
+    <string name="time_slot_afternoon">දහවල්</string>
+    <string name="time_slot_evening">සවස</string>
+    <string name="time_slot_night">රාත්‍රී</string>
+    <string name="settings_theme_title">තේමා ආකාරය</string>
+    <string name="theme_system">පද්ධතිය</string>
+    <string name="theme_light">ලා පැහැති</string>
+    <string name="theme_dark">අඳුරු</string>
+    <string name="settings_display_name_title">ප්‍රදර්ශන නම</string>
+    <string name="settings_password_title">මුරපදය</string>
+    <string name="settings_password_desc">ඔබේ ගිණුමේ මුරපදය වෙනස් කරන්න</string>
+    <string name="action_reset_password">මුරපදය යළි පිහිටුවන්න</string>
+    <string name="settings_favorite_stores_title">ප්‍රියතම සාප්පු</string>
+    <string name="placeholder_store_name">සාප්පුවේ නම ඇතුළත් කරන්න…</string>
+    <string name="footer_copyright">කතුහිමිකම 2026 Kade Yamu</string>
+    <string name="footer_version">v1.0 · Genius Build</string>
+    <string name="language_english">English</string>
+    <string name="language_sinhala">සිංහල</string>
+
+    <!-- Change password dialog -->
+    <string name="label_new_password">නව මුරපදය</string>
+    <string name="label_confirm_password">මුරපදය තහවුරු කරන්න</string>
+    <string name="error_password_too_short">මුරපදයේ අවම වශයෙන් අක්ෂර 6ක් තිබිය යුතුය</string>
+    <string name="error_passwords_mismatch">මුරපද නොගැලපේ</string>
+    <string name="error_password_update_failed">මුරපදය යාවත්කාලීන කිරීම අසාර්ථක විය</string>
+
+    <!-- Settings snackbar messages -->
+    <string name="password_updated_success">මුරපදය සාර්ථකව යාවත්කාලීන කරන ලදී</string>
+    <string name="reminders_off_permission_revoked">දැනුම්දීම් අවසරය ඉවත් කර ඇති බැවින් මතක් කිරීම් ක්‍රියාවිරහිත කරන ලදී</string>
+    <string name="notification_permission_needed">මතක් කිරීම් යැවීමට දැනුම්දීම් අවසරය අවශ්‍යයි</string>
+    <string name="notifications_blocked">දැනුම්දීම් අවහිර කර ඇත. පද්ධති සැකසුම් වලින් ඒවා සක්‍රීය කරන්න.</string>
+
+    <!-- No internet dialog -->
+    <string name="no_internet_title">අන්තර්ජාල සම්බන්ධතාවයක් නැත</string>
+    <string name="no_internet_desc">ඔබේ සාප්පු ලැයිස්තු සමමුහුර්ත කිරීමට Kade Yamu හට ක්‍රියාකාරී අන්තර්ජාල සම්බන්ධතාවයක් අවශ්‍යයි. කරුණාකර ඔබේ සැකසුම් පරීක්ෂා කර නැවත උත්සාහ කරන්න.</string>
+    <string name="action_try_again">නැවත උත්සාහ කරන්න</string>
+
+    <!-- Notifications -->
+    <string name="notification_channel_name">සාප්පු මතක් කිරීම්</string>
+    <string name="notification_title">සාප්පු මතක් කිරීම</string>
+    <string name="notification_body">අද %1$s වෙත යාමට අමතක නොකරන්න!</string>
+    <string name="notification_default_shop_name">සාප්පු ලැයිස්තුව</string>
+</resources>

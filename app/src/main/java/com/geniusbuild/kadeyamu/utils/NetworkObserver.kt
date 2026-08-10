@@ -6,6 +6,7 @@ import android.net.Network
 import android.net.NetworkCapabilities
 import android.net.NetworkRequest
 import kotlinx.coroutines.channels.awaitClose
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -29,7 +30,15 @@ class NetworkObserver(context: Context) {
 
             override fun onLost(network: Network) {
                 super.onLost(network)
-                launch { send(Status.Unavailable) }
+                // onLost fires for the old network even during a wifi->cellular handover,
+                // which used to flash the blocking "No Internet" dialog mid-switch. Give the
+                // replacement network a moment to come up, then report what's actually active
+                // (if it came up sooner, its onAvailable already sent Available; the
+                // downstream distinctUntilChanged drops the duplicate).
+                launch {
+                    delay(1000)
+                    send(if (isCurrentlyConnected()) Status.Available else Status.Unavailable)
+                }
             }
 
             override fun onUnavailable() {
@@ -45,15 +54,17 @@ class NetworkObserver(context: Context) {
         connectivityManager.registerNetworkCallback(request, callback)
 
         // Initial check
-        val isConnected = connectivityManager.activeNetwork?.let {
-            connectivityManager.getNetworkCapabilities(it)
-                ?.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
-        } ?: false
-        
-        launch { send(if (isConnected) Status.Available else Status.Unavailable) }
+        launch { send(if (isCurrentlyConnected()) Status.Available else Status.Unavailable) }
 
         awaitClose {
             connectivityManager.unregisterNetworkCallback(callback)
         }
     }.distinctUntilChanged()
+
+    private fun isCurrentlyConnected(): Boolean {
+        return connectivityManager.activeNetwork?.let {
+            connectivityManager.getNetworkCapabilities(it)
+                ?.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
+        } ?: false
+    }
 }

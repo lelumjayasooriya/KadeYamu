@@ -12,7 +12,10 @@ import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Favorite
+import androidx.compose.material.icons.filled.FavoriteBorder
 import androidx.compose.material.icons.filled.Restore
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -23,21 +26,32 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.geniusbuild.kadeyamu.R
 import com.geniusbuild.kadeyamu.data.model.GroceryList
+import com.geniusbuild.kadeyamu.ui.components.BrandedHeaderImage
+import com.geniusbuild.kadeyamu.utils.EmojiSuggester
 import java.text.SimpleDateFormat
 import java.util.*
 
 @Composable
 fun OldListsScreen(
     listViewModel: ListViewModel,
-    onNavigateToCurrent: () -> Unit
+    onNavigateToCurrent: () -> Unit,
+    onShowSnackbar: (String, String, () -> Unit) -> Unit
 ) {
     val uiState by listViewModel.uiState.collectAsState()
     val context = LocalContext.current
     var listToRollover by remember { mutableStateOf<GroceryList?>(null) }
+
+    // Resolved here (composable context) so they can be used inside the plain
+    // (non-@Composable) onClick lambdas below.
+    val okLabel = stringResource(R.string.action_ok)
+    val listDeletedMessage = stringResource(R.string.list_deleted_message)
+    val listReusedMessage = stringResource(R.string.list_reused_message)
 
     Scaffold(
         containerColor = MaterialTheme.colorScheme.surface
@@ -48,32 +62,45 @@ fun OldListsScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(padding),
-            contentPadding = PaddingValues(top = 48.dp, bottom = 120.dp)
+            contentPadding = PaddingValues(top = 24.dp, bottom = 120.dp)
         ) {
             item(span = { GridItemSpan(1) }) {
-                Column(modifier = Modifier.padding(horizontal = 24.dp).padding(bottom = 12.dp)) {
+                Column(modifier = Modifier.padding(horizontal = 24.dp)) {
+                    BrandedHeaderImage()
+                    Spacer(modifier = Modifier.height(16.dp))
                     Text(
-                        "History", 
-                        style = MaterialTheme.typography.headlineLarge.copy(
+                        stringResource(R.string.history_header_title),
+                        style = MaterialTheme.typography.headlineMedium.copy(
                             fontWeight = FontWeight.ExtraBold,
-                            letterSpacing = (-0.02).sp
+                            fontSize = 28.sp
                         ),
                         color = MaterialTheme.colorScheme.onBackground
                     )
                     Text(
-                        "Reuse your previous grocery lists", 
-                        style = MaterialTheme.typography.bodyLarge, 
-                        color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f)
+                        stringResource(R.string.history_header_subtitle),
+                        style = MaterialTheme.typography.bodyLarge.copy(
+                            fontWeight = FontWeight.Medium
+                        ),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.8f)
                     )
                 }
             }
 
             items(uiState.archivedLists, key = { it.listId }) { list ->
+                val favourite = uiState.favouriteLists.find { it.sourceListId == list.listId }
                 SwipeToDismissArchivedCard(
                     modifier = Modifier.animateItem(),
                     list = list,
                     onClick = { listToRollover = list },
-                    onDelete = { listViewModel.deleteList(list.listId) }
+                    onDelete = {
+                        listViewModel.deleteList(context, list.listId)
+                        onShowSnackbar(listDeletedMessage, okLabel) {}
+                    },
+                    isFavourited = favourite != null,
+                    onToggleFavourite = {
+                        if (favourite != null) listViewModel.removeFavourite(favourite.listId)
+                        else listViewModel.addToFavourites(list)
+                    }
                 )
             }
         }
@@ -87,8 +114,9 @@ fun OldListsScreen(
                 confirmButton = {
                     Button(
                         onClick = {
-                            listViewModel.rolloverList(context, list)
+                            listViewModel.rolloverList(list)
                             listToRollover = null
+                            onShowSnackbar(listReusedMessage, okLabel) {}
                             onNavigateToCurrent()
                         },
                         shape = RoundedCornerShape(16.dp),
@@ -96,24 +124,24 @@ fun OldListsScreen(
                             containerColor = MaterialTheme.colorScheme.primary,
                             contentColor = MaterialTheme.colorScheme.onPrimary
                         )
-                    ) { Text("Reuse List") }
+                    ) { Text(stringResource(R.string.action_reuse_list)) }
                 },
                 dismissButton = {
-                    TextButton(onClick = { listToRollover = null }) { 
-                        Text("Cancel", color = MaterialTheme.colorScheme.onSurfaceVariant) 
+                    TextButton(onClick = { listToRollover = null }) {
+                        Text(stringResource(R.string.action_cancel), color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 },
-                title = { 
+                title = {
                     Text(
-                        "Reuse List?", 
+                        stringResource(R.string.reuse_list_dialog_title),
                         style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Bold)
-                    ) 
+                    )
                 },
-                text = { 
+                text = {
                     Text(
-                        "This will create a fresh copy of '${list.shopName}' in your active lists.",
+                        stringResource(R.string.reuse_list_dialog_desc, list.shopName),
                         style = MaterialTheme.typography.bodyMedium
-                    ) 
+                    )
                 }
             )
         }
@@ -126,14 +154,15 @@ fun SwipeToDismissArchivedCard(
     modifier: Modifier = Modifier,
     list: GroceryList,
     onClick: () -> Unit,
-    onDelete: () -> Unit
+    onDelete: () -> Unit,
+    isFavourited: Boolean,
+    onToggleFavourite: () -> Unit
 ) {
+    // enableDismissFromStartToEnd = false below already restricts the reachable anchors to
+    // Settled/EndToStart, so no confirmValueChange veto is needed (that overload is deprecated).
     val dismissState = rememberSwipeToDismissBoxState(
-        confirmValueChange = {
-            it == SwipeToDismissBoxValue.EndToStart
-        },
         // A deliberately high threshold (60% of width) so an incidental horizontal
-        // wobble during a vertical scroll can't accidentally cross it and trigger a delete.
+        // wobble during a vertical scroll can't accidentally cross it and trigger a deletion.
         positionalThreshold = { it * 0.6f }
     )
 
@@ -159,7 +188,7 @@ fun SwipeToDismissArchivedCard(
                 if (isDismissing) 1.2f else 1f,
                 label = "delete_icon"
             )
-            
+
             Box(
                 modifier = Modifier
                     .fillMaxSize()
@@ -170,7 +199,7 @@ fun SwipeToDismissArchivedCard(
             ) {
                 Icon(
                     Icons.Default.Delete,
-                    contentDescription = "Delete",
+                    contentDescription = stringResource(R.string.action_delete),
                     tint = if (isDismissing) Color.White else MaterialTheme.colorScheme.error,
                     modifier = Modifier
                         .padding(end = 24.dp)
@@ -180,13 +209,23 @@ fun SwipeToDismissArchivedCard(
         }
     ) {
         Box(modifier = Modifier.padding(horizontal = 16.dp)) {
-            ArchivedListCard(list = list, onClick = onClick)
+            ArchivedListCard(
+                list = list,
+                onClick = onClick,
+                isFavourited = isFavourited,
+                onToggleFavourite = onToggleFavourite
+            )
         }
     }
 }
 
 @Composable
-fun ArchivedListCard(list: GroceryList, onClick: () -> Unit) {
+fun ArchivedListCard(
+    list: GroceryList,
+    onClick: () -> Unit,
+    isFavourited: Boolean,
+    onToggleFavourite: () -> Unit
+) {
     Card(
         modifier = Modifier
             .fillMaxWidth()
@@ -197,13 +236,13 @@ fun ArchivedListCard(list: GroceryList, onClick: () -> Unit) {
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
         border = androidx.compose.foundation.BorderStroke(
             1.dp, 
-            MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.2f)
+            MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.3f)
         ),
-        shape = RoundedCornerShape(24.dp)
+        shape = RoundedCornerShape(28.dp)
     ) {
         Column(
-            modifier = Modifier.padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
+            modifier = Modifier.padding(24.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -213,61 +252,81 @@ fun ArchivedListCard(list: GroceryList, onClick: () -> Unit) {
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
                         text = list.shopName, 
-                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold, fontSize = 20.sp),
                         color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.8f),
                         maxLines = 1,
                         overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
                     )
-                    val date = SimpleDateFormat("dd MMM", Locale.getDefault()).format(Date(list.targetDate))
+                    val date = list.targetDate?.let { SimpleDateFormat("dd MMM", Locale.getDefault()).format(Date(it)) }
+                        ?: stringResource(R.string.no_date_set)
                     Text(
                         text = date, 
-                        style = MaterialTheme.typography.labelSmall, 
+                        style = MaterialTheme.typography.labelMedium, 
                         color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f)
                     )
                 }
                 
-                Surface(
-                    color = MaterialTheme.colorScheme.primary.copy(alpha = 0.1f),
-                    shape = CircleShape,
-                    modifier = Modifier.size(32.dp)
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Box(contentAlignment = Alignment.Center) {
+                    IconButton(
+                        onClick = onToggleFavourite,
+                        modifier = Modifier.size(24.dp)
+                    ) {
                         Icon(
-                            Icons.Default.Restore,
-                            contentDescription = "Restore",
-                            modifier = Modifier.size(16.dp),
-                            tint = MaterialTheme.colorScheme.primary
+                            if (isFavourited) Icons.Default.Favorite else Icons.Default.FavoriteBorder,
+                            contentDescription = stringResource(
+                                if (isFavourited) R.string.action_remove_favourite else R.string.action_add_favourite
+                            ),
+                            modifier = Modifier.size(20.dp),
+                            tint = if (isFavourited) Color(0xFFE91E63) else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f)
                         )
+                    }
+
+                    Surface(
+                        color = MaterialTheme.colorScheme.primary.copy(alpha = 0.08f),
+                        shape = CircleShape,
+                        modifier = Modifier.size(32.dp)
+                    ) {
+                        Box(contentAlignment = Alignment.Center) {
+                            Icon(
+                                Icons.Default.Restore,
+                                contentDescription = stringResource(R.string.action_restore),
+                                modifier = Modifier.size(16.dp),
+                                tint = MaterialTheme.colorScheme.primary
+                            )
+                        }
                     }
                 }
             }
             
             if (list.items.isNotEmpty()) {
                 androidx.compose.foundation.layout.FlowRow(
-                    horizontalArrangement = Arrangement.spacedBy(4.dp),
-                    verticalArrangement = Arrangement.spacedBy(4.dp),
-                    modifier = Modifier.alpha(0.6f)
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                    modifier = Modifier.alpha(0.8f)
                 ) {
-                    list.items.take(2).forEach { item ->
+                    list.items.take(3).forEach { item ->
                         Surface(
                             color = MaterialTheme.colorScheme.surfaceContainerLow,
-                            shape = RoundedCornerShape(6.dp)
+                            shape = RoundedCornerShape(12.dp)
                         ) {
-                            Text(
-                                text = item.itemName,
-                                modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
-                                style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
-                                maxLines = 1
-                            )
+                            Row(
+                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text(
+                                    text = item.emoji.ifBlank { EmojiSuggester.suggest(item.itemName) },
+                                    fontSize = 12.sp
+                                )
+                                Spacer(modifier = Modifier.width(4.dp))
+                                Text(
+                                    text = item.itemName,
+                                    style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
+                                )
+                            }
                         }
-                    }
-                    if (list.items.size > 2) {
-                        Text(
-                            text = "+${list.items.size - 2}",
-                            style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
-                            color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
-                            modifier = Modifier.align(Alignment.CenterVertically)
-                        )
                     }
                 }
             }

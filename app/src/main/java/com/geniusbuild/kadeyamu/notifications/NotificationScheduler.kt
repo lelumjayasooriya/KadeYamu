@@ -10,13 +10,14 @@ import java.util.concurrent.TimeUnit
 
 object NotificationScheduler {
 
-    fun scheduleReminder(context: Context, list: GroceryList, timeSlot: String) {
+    fun scheduleReminder(context: Context, list: GroceryList, hour: Int, minute: Int) {
         val workManager = WorkManager.getInstance(context)
 
         // Cancel existing work for this list if any
         workManager.cancelAllWorkByTag(list.listId)
 
-        val initialDelay = calculateDelay(list.targetDate, timeSlot)
+        val targetDate = list.targetDate ?: return // No date set, nothing to remind about
+        val initialDelay = calculateDelay(targetDate, hour, minute)
         if (initialDelay <= 0) return // Already past or invalid
 
         val inputData = Data.Builder()
@@ -37,20 +38,18 @@ object NotificationScheduler {
         WorkManager.getInstance(context).cancelAllWorkByTag(listId)
     }
 
-    private fun calculateDelay(targetDate: Long, timeSlot: String): Long {
+    // Every scheduled reminder belongs to the signed-in account's lists, so on account
+    // deletion the whole queue is stale and can be dropped wholesale.
+    fun cancelAll(context: Context) {
+        WorkManager.getInstance(context).cancelAllWork()
+    }
+
+    private fun calculateDelay(targetDate: Long, hour: Int, minute: Int): Long {
         val calendar = Calendar.getInstance()
         calendar.timeInMillis = targetDate
 
-        val hour = when (timeSlot) {
-            "Morning" -> 8
-            "Afternoon" -> 12
-            "Evening" -> 17
-            "Night" -> 21
-            else -> 8
-        }
-
         calendar.set(Calendar.HOUR_OF_DAY, hour)
-        calendar.set(Calendar.MINUTE, 0)
+        calendar.set(Calendar.MINUTE, minute)
         calendar.set(Calendar.SECOND, 0)
 
         val now = System.currentTimeMillis()

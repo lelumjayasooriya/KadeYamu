@@ -6,11 +6,20 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.SideEffect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.unit.Density
 import androidx.core.view.WindowCompat
+
+// Sinhala glyphs render visually larger and taller than Latin at the same sp size, so the
+// UI looked oversized after switching language. Applied via Density.fontScale (not the
+// Typography styles) so it also reaches text with inline fontSize overrides.
+private const val SINHALA_FONT_SCALE = 0.85f
 
 private val DarkColorScheme = darkColorScheme(
     primary = InversePrimary,
@@ -100,9 +109,24 @@ fun KadeYamuTheme(
         }
     }
 
+    val isSinhala = LocalConfiguration.current.locales.get(0)?.language == "si"
+    val density = LocalDensity.current
+    val adjustedDensity = if (isSinhala) {
+        // SINHALA_FONT_SCALE only calibrates the baseline (fontScale == 1.0) so Sinhala
+        // glyphs, which render visually larger than Latin at the same sp size, look the
+        // same size by default. Multiplying it straight through the user's own fontScale
+        // would compound with it, silently shrinking (or over-growing) an
+        // accessibility-configured font size relative to what the user actually set.
+        // Applying the correction as a flat offset from the calibrated baseline instead
+        // preserves the user's full requested delta from the default in either direction.
+        val sinhalaFontScale = SINHALA_FONT_SCALE + (density.fontScale - 1f)
+        Density(density.density, sinhalaFontScale)
+    } else density
+
     MaterialTheme(
         colorScheme = colorScheme,
-        typography = Typography,
-        content = content
-    )
+        typography = Typography
+    ) {
+        CompositionLocalProvider(LocalDensity provides adjustedDensity, content = content)
+    }
 }

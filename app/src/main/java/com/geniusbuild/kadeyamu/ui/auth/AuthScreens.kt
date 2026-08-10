@@ -1,9 +1,13 @@
 package com.geniusbuild.kadeyamu.ui.auth
 
+import android.util.Log
+import android.widget.Toast
+import androidx.appcompat.app.AppCompatDelegate
+import androidx.core.os.LocaleListCompat
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.slideInVertically
-import androidx.compose.foundation.Image
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -15,23 +19,36 @@ import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Email
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Person
+import androidx.compose.material.icons.filled.Visibility
+import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.credentials.CredentialManager
+import androidx.credentials.CustomCredential
+import androidx.credentials.GetCredentialRequest
+import androidx.credentials.exceptions.GetCredentialCancellationException
+import androidx.credentials.exceptions.GetCredentialException
+import androidx.credentials.exceptions.NoCredentialException
 import com.geniusbuild.kadeyamu.R
 import com.geniusbuild.kadeyamu.ui.components.AppLogo
 import com.geniusbuild.kadeyamu.ui.theme.Primary
 import com.geniusbuild.kadeyamu.ui.theme.SurfaceSubtle
+import com.google.android.libraries.identity.googleid.GetGoogleIdOption
+import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential
+import com.google.android.libraries.identity.googleid.GoogleIdTokenParsingException
+import kotlinx.coroutines.launch
 
 @Composable
 fun SplashScreen(
@@ -102,7 +119,7 @@ fun GetStartedScreen(onLoginClick: () -> Unit, onRegisterClick: () -> Unit) {
             )
 
             Text(
-                "Kade Yamu",
+                stringResource(R.string.app_name),
                 style = MaterialTheme.typography.headlineLarge.copy(
                     fontWeight = FontWeight.ExtraBold,
                     letterSpacing = (-0.05).sp
@@ -111,7 +128,7 @@ fun GetStartedScreen(onLoginClick: () -> Unit, onRegisterClick: () -> Unit) {
             )
 
             Text(
-                "Your smart grocery companion",
+                stringResource(R.string.get_started_subtitle),
                 style = MaterialTheme.typography.bodyLarge,
                 color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.8f),
                 textAlign = androidx.compose.ui.text.style.TextAlign.Center,
@@ -119,6 +136,32 @@ fun GetStartedScreen(onLoginClick: () -> Unit, onRegisterClick: () -> Unit) {
             )
 
             Spacer(modifier = Modifier.weight(0.6f))
+
+            // Language choice lives here (the first screen a new user sees) so the rest of
+            // sign-up/onboarding is already in their language. Switching recreates the
+            // activity (per-app locales); nav state restores back to this screen.
+            val languages = listOf(
+                "en" to stringResource(R.string.language_english),
+                "si" to stringResource(R.string.language_sinhala)
+            )
+            val currentTag = AppCompatDelegate.getApplicationLocales().get(0)?.language ?: "en"
+            SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
+                languages.forEachIndexed { index, (tag, label) ->
+                    SegmentedButton(
+                        shape = SegmentedButtonDefaults.itemShape(index = index, count = languages.size),
+                        onClick = {
+                            if (currentTag != tag) {
+                                AppCompatDelegate.setApplicationLocales(LocaleListCompat.forLanguageTags(tag))
+                            }
+                        },
+                        selected = currentTag == tag
+                    ) {
+                        Text(label, style = MaterialTheme.typography.labelMedium)
+                    }
+                }
+            }
+
+            Spacer(modifier = Modifier.height(20.dp))
 
             Button(
                 onClick = onLoginClick,
@@ -128,7 +171,7 @@ fun GetStartedScreen(onLoginClick: () -> Unit, onRegisterClick: () -> Unit) {
                 shape = RoundedCornerShape(20.dp),
                 elevation = ButtonDefaults.buttonElevation(defaultElevation = 4.dp)
             ) {
-                Text("Login", style = MaterialTheme.typography.labelLarge.copy(fontSize = 16.sp))
+                Text(stringResource(R.string.get_started_login), style = MaterialTheme.typography.labelLarge.copy(fontSize = 16.sp))
             }
 
             Spacer(modifier = Modifier.height(16.dp))
@@ -141,7 +184,7 @@ fun GetStartedScreen(onLoginClick: () -> Unit, onRegisterClick: () -> Unit) {
                 shape = RoundedCornerShape(20.dp),
                 border = androidx.compose.foundation.BorderStroke(2.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.3f))
             ) {
-                Text("Create Account", style = MaterialTheme.typography.labelLarge.copy(fontSize = 16.sp))
+                Text(stringResource(R.string.get_started_create_account), style = MaterialTheme.typography.labelLarge.copy(fontSize = 16.sp))
             }
 
             Spacer(modifier = Modifier.height(32.dp))
@@ -155,11 +198,13 @@ fun LoginScreen(
     viewModel: AuthViewModel,
     onAuthSuccess: () -> Unit,
     onBack: () -> Unit,
-    onForgotPasswordClick: () -> Unit
+    onForgotPasswordClick: () -> Unit,
+    onRegisterClick: () -> Unit
 ) {
     val authState by viewModel.authState.collectAsState()
     var email by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
+    var passwordVisible by remember { mutableStateOf(false) }
 
     LaunchedEffect(authState) {
         if (authState is AuthState.Authenticated) {
@@ -174,7 +219,7 @@ fun LoginScreen(
                 title = { },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.action_back))
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent)
@@ -189,21 +234,11 @@ fun LoginScreen(
                 .verticalScroll(rememberScrollState()),
             horizontalAlignment = Alignment.Start
         ) {
-            Image(
-                painter = painterResource(id = R.drawable.kadeyamuscreen),
-                contentDescription = null,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(240.dp)
-                    .clip(RoundedCornerShape(bottomStart = 32.dp, bottomEnd = 32.dp)),
-                contentScale = ContentScale.Crop
-            )
-            
             Spacer(modifier = Modifier.height(24.dp))
-            
+
             Column(modifier = Modifier.padding(horizontal = 24.dp)) {
                 Text(
-                    "Welcome Back",
+                    stringResource(R.string.login_title),
                     style = MaterialTheme.typography.headlineLarge.copy(
                         fontWeight = FontWeight.ExtraBold,
                         letterSpacing = (-0.02).sp
@@ -211,13 +246,13 @@ fun LoginScreen(
                     color = MaterialTheme.colorScheme.onBackground
                 )
                 Text(
-                    "Login to continue shopping",
+                    stringResource(R.string.login_subtitle),
                     style = MaterialTheme.typography.bodyLarge,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
-                
+
                 Spacer(modifier = Modifier.height(32.dp))
-                
+
                 if (authState is AuthState.Error) {
                     Surface(
                         color = MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.8f),
@@ -231,7 +266,7 @@ fun LoginScreen(
                             Icon(Icons.Default.Lock, contentDescription = null, tint = MaterialTheme.colorScheme.error, modifier = Modifier.size(20.dp))
                             Spacer(modifier = Modifier.width(12.dp))
                             Text(
-                                text = (authState as AuthState.Error).message,
+                                text = stringResource((authState as AuthState.Error).messageRes),
                                 color = MaterialTheme.colorScheme.onErrorContainer,
                                 style = MaterialTheme.typography.bodyMedium
                             )
@@ -242,7 +277,7 @@ fun LoginScreen(
                 OutlinedTextField(
                     value = email,
                     onValueChange = { email = it },
-                    label = { Text("Email Address") },
+                    placeholder = { Text(stringResource(R.string.label_email)) },
                     modifier = Modifier.fillMaxWidth(),
                     enabled = authState !is AuthState.Loading,
                     shape = RoundedCornerShape(16.dp),
@@ -258,12 +293,23 @@ fun LoginScreen(
                 OutlinedTextField(
                     value = password,
                     onValueChange = { password = it },
-                    label = { Text("Password") },
-                    visualTransformation = PasswordVisualTransformation(),
+                    placeholder = { Text(stringResource(R.string.label_password)) },
+                    visualTransformation = if (passwordVisible) VisualTransformation.None else PasswordVisualTransformation(),
                     modifier = Modifier.fillMaxWidth(),
                     enabled = authState !is AuthState.Loading,
                     shape = RoundedCornerShape(16.dp),
                     leadingIcon = { Icon(Icons.Default.Lock, contentDescription = null, tint = MaterialTheme.colorScheme.primary) },
+                    trailingIcon = {
+                        IconButton(onClick = { passwordVisible = !passwordVisible }) {
+                            Icon(
+                                imageVector = if (passwordVisible) Icons.Default.VisibilityOff else Icons.Default.Visibility,
+                                contentDescription = stringResource(
+                                    if (passwordVisible) R.string.action_hide_password else R.string.action_show_password
+                                ),
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                    },
                     colors = OutlinedTextFieldDefaults.colors(
                         focusedBorderColor = MaterialTheme.colorScheme.primary,
                         unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant,
@@ -276,7 +322,7 @@ fun LoginScreen(
                     onClick = onForgotPasswordClick,
                     modifier = Modifier.align(Alignment.End)
                 ) {
-                    Text("Forgot Password?", style = MaterialTheme.typography.labelLarge)
+                    Text(stringResource(R.string.login_forgot_password), style = MaterialTheme.typography.labelLarge)
                 }
 
                 Spacer(modifier = Modifier.height(24.dp))
@@ -288,14 +334,38 @@ fun LoginScreen(
                     )
                 } else {
                     Button(
-                        onClick = { viewModel.login(email, password) },
+                        onClick = { viewModel.login(email.trim(), password) },
                         modifier = Modifier
                             .fillMaxWidth()
                             .height(60.dp),
                         shape = RoundedCornerShape(20.dp),
                         elevation = ButtonDefaults.buttonElevation(defaultElevation = 2.dp)
                     ) {
-                        Text("Login", style = MaterialTheme.typography.labelLarge.copy(fontSize = 16.sp))
+                        Text(stringResource(R.string.get_started_login), style = MaterialTheme.typography.labelLarge.copy(fontSize = 16.sp))
+                    }
+                }
+
+                AuthDivider()
+
+                GoogleSignInButton(
+                    enabled = authState !is AuthState.Loading,
+                    onIdToken = { idToken -> viewModel.signInWithGoogle(idToken) }
+                )
+
+                Spacer(modifier = Modifier.height(16.dp))
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.Center,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        stringResource(R.string.auth_no_account_prefix),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    TextButton(onClick = onRegisterClick) {
+                        Text(stringResource(R.string.auth_register_now), style = MaterialTheme.typography.labelLarge)
                     }
                 }
             }
@@ -305,11 +375,17 @@ fun LoginScreen(
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun RegisterScreen(viewModel: AuthViewModel, onAuthSuccess: () -> Unit, onBack: () -> Unit) {
+fun RegisterScreen(
+    viewModel: AuthViewModel,
+    onAuthSuccess: () -> Unit,
+    onBack: () -> Unit,
+    onLoginClick: () -> Unit
+) {
     val authState by viewModel.authState.collectAsState()
     var name by remember { mutableStateOf("") }
     var email by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
+    var passwordVisible by remember { mutableStateOf(false) }
 
     LaunchedEffect(authState) {
         if (authState is AuthState.Authenticated) {
@@ -324,7 +400,7 @@ fun RegisterScreen(viewModel: AuthViewModel, onAuthSuccess: () -> Unit, onBack: 
                 title = { },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.action_back))
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent)
@@ -339,21 +415,11 @@ fun RegisterScreen(viewModel: AuthViewModel, onAuthSuccess: () -> Unit, onBack: 
                 .verticalScroll(rememberScrollState()),
             horizontalAlignment = Alignment.Start
         ) {
-            Image(
-                painter = painterResource(id = R.drawable.kadeyamuscreen),
-                contentDescription = null,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(240.dp)
-                    .clip(RoundedCornerShape(bottomStart = 32.dp, bottomEnd = 32.dp)),
-                contentScale = ContentScale.Crop
-            )
-
             Spacer(modifier = Modifier.height(24.dp))
 
             Column(modifier = Modifier.padding(horizontal = 24.dp)) {
                 Text(
-                    "Create Account",
+                    stringResource(R.string.register_title),
                     style = MaterialTheme.typography.headlineLarge.copy(
                         fontWeight = FontWeight.ExtraBold,
                         letterSpacing = (-0.02).sp
@@ -361,7 +427,7 @@ fun RegisterScreen(viewModel: AuthViewModel, onAuthSuccess: () -> Unit, onBack: 
                     color = MaterialTheme.colorScheme.onBackground
                 )
                 Text(
-                    "Join us for a smarter shopping experience",
+                    stringResource(R.string.register_subtitle),
                     style = MaterialTheme.typography.bodyLarge,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -381,7 +447,7 @@ fun RegisterScreen(viewModel: AuthViewModel, onAuthSuccess: () -> Unit, onBack: 
                             Icon(Icons.Default.Lock, contentDescription = null, tint = MaterialTheme.colorScheme.error, modifier = Modifier.size(20.dp))
                             Spacer(modifier = Modifier.width(12.dp))
                             Text(
-                                text = (authState as AuthState.Error).message,
+                                text = stringResource((authState as AuthState.Error).messageRes),
                                 color = MaterialTheme.colorScheme.onErrorContainer,
                                 style = MaterialTheme.typography.bodyMedium
                             )
@@ -392,7 +458,7 @@ fun RegisterScreen(viewModel: AuthViewModel, onAuthSuccess: () -> Unit, onBack: 
                 OutlinedTextField(
                     value = name,
                     onValueChange = { name = it },
-                    label = { Text("Full Name") },
+                    placeholder = { Text(stringResource(R.string.label_full_name)) },
                     modifier = Modifier.fillMaxWidth(),
                     enabled = authState !is AuthState.Loading,
                     shape = RoundedCornerShape(16.dp),
@@ -408,7 +474,7 @@ fun RegisterScreen(viewModel: AuthViewModel, onAuthSuccess: () -> Unit, onBack: 
                 OutlinedTextField(
                     value = email,
                     onValueChange = { email = it },
-                    label = { Text("Email Address") },
+                    placeholder = { Text(stringResource(R.string.label_email)) },
                     modifier = Modifier.fillMaxWidth(),
                     enabled = authState !is AuthState.Loading,
                     shape = RoundedCornerShape(16.dp),
@@ -424,12 +490,23 @@ fun RegisterScreen(viewModel: AuthViewModel, onAuthSuccess: () -> Unit, onBack: 
                 OutlinedTextField(
                     value = password,
                     onValueChange = { password = it },
-                    label = { Text("Password") },
-                    visualTransformation = PasswordVisualTransformation(),
+                    placeholder = { Text(stringResource(R.string.label_password)) },
+                    visualTransformation = if (passwordVisible) VisualTransformation.None else PasswordVisualTransformation(),
                     modifier = Modifier.fillMaxWidth(),
                     enabled = authState !is AuthState.Loading,
                     shape = RoundedCornerShape(16.dp),
                     leadingIcon = { Icon(Icons.Default.Lock, contentDescription = null, tint = MaterialTheme.colorScheme.primary) },
+                    trailingIcon = {
+                        IconButton(onClick = { passwordVisible = !passwordVisible }) {
+                            Icon(
+                                imageVector = if (passwordVisible) Icons.Default.VisibilityOff else Icons.Default.Visibility,
+                                contentDescription = stringResource(
+                                    if (passwordVisible) R.string.action_hide_password else R.string.action_show_password
+                                ),
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                    },
                     colors = OutlinedTextFieldDefaults.colors(
                         focusedBorderColor = MaterialTheme.colorScheme.primary,
                         unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant,
@@ -446,17 +523,42 @@ fun RegisterScreen(viewModel: AuthViewModel, onAuthSuccess: () -> Unit, onBack: 
                     )
                 } else {
                     Button(
-                        onClick = { viewModel.register(name, email, password) },
+                        onClick = { viewModel.register(name.trim(), email.trim(), password) },
                         modifier = Modifier
                             .fillMaxWidth()
                             .height(60.dp),
                         shape = RoundedCornerShape(20.dp),
                         elevation = ButtonDefaults.buttonElevation(defaultElevation = 2.dp)
                     ) {
-                        Text("Register", style = MaterialTheme.typography.labelLarge.copy(fontSize = 16.sp))
+                        Text(stringResource(R.string.action_register), style = MaterialTheme.typography.labelLarge.copy(fontSize = 16.sp))
                     }
                 }
-                Spacer(modifier = Modifier.height(32.dp))
+
+                AuthDivider()
+
+                GoogleSignInButton(
+                    enabled = authState !is AuthState.Loading,
+                    onIdToken = { idToken -> viewModel.signInWithGoogle(idToken) }
+                )
+
+                Spacer(modifier = Modifier.height(16.dp))
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.Center,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        stringResource(R.string.auth_have_account_prefix),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    TextButton(onClick = onLoginClick) {
+                        Text(stringResource(R.string.auth_login_now), style = MaterialTheme.typography.labelLarge)
+                    }
+                }
+
+                Spacer(modifier = Modifier.height(16.dp))
             }
         }
     }
@@ -479,7 +581,7 @@ fun ForgotPasswordScreen(viewModel: AuthViewModel, onBack: () -> Unit) {
                 title = { },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.action_back))
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent)
@@ -498,7 +600,7 @@ fun ForgotPasswordScreen(viewModel: AuthViewModel, onBack: () -> Unit) {
             Spacer(modifier = Modifier.height(24.dp))
 
             Text(
-                "Forgot Password",
+                stringResource(R.string.forgot_password_title),
                 style = MaterialTheme.typography.headlineLarge.copy(
                     fontWeight = FontWeight.ExtraBold,
                     letterSpacing = (-0.02).sp
@@ -508,7 +610,7 @@ fun ForgotPasswordScreen(viewModel: AuthViewModel, onBack: () -> Unit) {
 
             if (sendState is PasswordResetState.Success) {
                 Text(
-                    "We sent a password reset link to $email. Open it to set a new password, then come back and log in.",
+                    stringResource(R.string.forgot_password_sent_desc, email),
                     style = MaterialTheme.typography.bodyLarge,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -527,7 +629,7 @@ fun ForgotPasswordScreen(viewModel: AuthViewModel, onBack: () -> Unit) {
                         Icon(Icons.Default.CheckCircle, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(20.dp))
                         Spacer(modifier = Modifier.width(12.dp))
                         Text(
-                            text = "Reset link sent! Check your inbox.",
+                            text = stringResource(R.string.forgot_password_sent_toast),
                             color = MaterialTheme.colorScheme.onPrimaryContainer,
                             style = MaterialTheme.typography.bodyMedium
                         )
@@ -542,7 +644,7 @@ fun ForgotPasswordScreen(viewModel: AuthViewModel, onBack: () -> Unit) {
                     shape = RoundedCornerShape(20.dp),
                     elevation = ButtonDefaults.buttonElevation(defaultElevation = 2.dp)
                 ) {
-                    Text("Back to Login", style = MaterialTheme.typography.labelLarge.copy(fontSize = 16.sp))
+                    Text(stringResource(R.string.forgot_password_back_to_login), style = MaterialTheme.typography.labelLarge.copy(fontSize = 16.sp))
                 }
 
                 Spacer(modifier = Modifier.height(16.dp))
@@ -551,11 +653,11 @@ fun ForgotPasswordScreen(viewModel: AuthViewModel, onBack: () -> Unit) {
                     onClick = { viewModel.resetPasswordResetState() },
                     modifier = Modifier.align(Alignment.CenterHorizontally)
                 ) {
-                    Text("Use a different email")
+                    Text(stringResource(R.string.forgot_password_use_different_email))
                 }
             } else {
                 Text(
-                    "Enter your email and we'll send you a link to reset your password",
+                    stringResource(R.string.forgot_password_desc),
                     style = MaterialTheme.typography.bodyLarge,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -563,13 +665,13 @@ fun ForgotPasswordScreen(viewModel: AuthViewModel, onBack: () -> Unit) {
                 Spacer(modifier = Modifier.height(32.dp))
 
                 if (sendState is PasswordResetState.Error) {
-                    ErrorBanner((sendState as PasswordResetState.Error).message)
+                    ErrorBanner(stringResource((sendState as PasswordResetState.Error).messageRes))
                 }
 
                 OutlinedTextField(
                     value = email,
                     onValueChange = { email = it },
-                    label = { Text("Email Address") },
+                    label = { Text(stringResource(R.string.label_email)) },
                     modifier = Modifier.fillMaxWidth(),
                     enabled = sendState !is PasswordResetState.Loading,
                     shape = RoundedCornerShape(16.dp),
@@ -599,13 +701,98 @@ fun ForgotPasswordScreen(viewModel: AuthViewModel, onBack: () -> Unit) {
                         shape = RoundedCornerShape(20.dp),
                         elevation = ButtonDefaults.buttonElevation(defaultElevation = 2.dp)
                     ) {
-                        Text("Send Reset Link", style = MaterialTheme.typography.labelLarge.copy(fontSize = 16.sp))
+                        Text(stringResource(R.string.forgot_password_send), style = MaterialTheme.typography.labelLarge.copy(fontSize = 16.sp))
                     }
                 }
             }
 
             Spacer(modifier = Modifier.height(32.dp))
         }
+    }
+}
+
+@Composable
+private fun AuthDivider() {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(vertical = 20.dp)
+    ) {
+        HorizontalDivider(modifier = Modifier.weight(1f), color = MaterialTheme.colorScheme.outlineVariant)
+        Text(
+            stringResource(R.string.auth_or_divider),
+            style = MaterialTheme.typography.labelMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(horizontal = 12.dp)
+        )
+        HorizontalDivider(modifier = Modifier.weight(1f), color = MaterialTheme.colorScheme.outlineVariant)
+    }
+}
+
+@Composable
+private fun GoogleSignInButton(enabled: Boolean, onIdToken: (String) -> Unit) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val webClientId = stringResource(R.string.default_web_client_id)
+    val genericFailure = stringResource(R.string.auth_error_google_signin_failed)
+    val noAccountFailure = stringResource(R.string.auth_error_no_google_account)
+
+    OutlinedButton(
+        onClick = {
+            scope.launch {
+                try {
+                    val credentialManager = CredentialManager.create(context)
+                    val googleIdOption = GetGoogleIdOption.Builder()
+                        .setFilterByAuthorizedAccounts(false)
+                        .setServerClientId(webClientId)
+                        .build()
+                    val request = GetCredentialRequest.Builder()
+                        .addCredentialOption(googleIdOption)
+                        .build()
+                    val response = credentialManager.getCredential(context, request)
+                    val credential = response.credential
+                    if (credential is CustomCredential &&
+                        credential.type == GoogleIdTokenCredential.TYPE_GOOGLE_ID_TOKEN_CREDENTIAL
+                    ) {
+                        val googleIdTokenCredential = GoogleIdTokenCredential.createFrom(credential.data)
+                        onIdToken(googleIdTokenCredential.idToken)
+                    } else {
+                        Toast.makeText(context, genericFailure, Toast.LENGTH_SHORT).show()
+                    }
+                } catch (e: GetCredentialCancellationException) {
+                    // User dismissed the picker — no error needed.
+                } catch (e: NoCredentialException) {
+                    // Must precede GetCredentialException, which it extends.
+                    Toast.makeText(context, noAccountFailure, Toast.LENGTH_LONG).show()
+                } catch (e: GetCredentialException) {
+                    // Not a real cancellation (e.g. mismatched SHA-1, Play services issue) —
+                    // log the real cause instead of hiding it behind the "cancelled" copy,
+                    // which made this class of failure hard to diagnose.
+                    Log.e("GoogleSignIn", "Sign-in failed: type=${e.type}", e)
+                    Toast.makeText(context, genericFailure, Toast.LENGTH_SHORT).show()
+                } catch (e: GoogleIdTokenParsingException) {
+                    Log.e("GoogleSignIn", "ID token parsing failed", e)
+                    Toast.makeText(context, genericFailure, Toast.LENGTH_SHORT).show()
+                }
+            }
+        },
+        enabled = enabled,
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(60.dp),
+        shape = RoundedCornerShape(20.dp),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+        colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.onSurface)
+    ) {
+        Icon(
+            painter = painterResource(id = R.drawable.ic_google_logo),
+            contentDescription = null,
+            modifier = Modifier.size(20.dp),
+            tint = Color.Unspecified
+        )
+        Spacer(modifier = Modifier.width(12.dp))
+        Text(stringResource(R.string.auth_continue_with_google), style = MaterialTheme.typography.labelLarge.copy(fontSize = 16.sp))
     }
 }
 
