@@ -29,6 +29,7 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -60,6 +61,7 @@ fun ListDetailView(
     val collectedCount = list.items.count { it.isCollected }
     val totalCount = list.items.size
     val progress = if (totalCount > 0) collectedCount.toFloat() / totalCount else 0f
+    val animatedProgress by animateFloatAsState(targetValue = progress, label = "progress_ring")
     val isAllDone = totalCount > 0 && collectedCount == totalCount
 
     BackHandler { onBack() }
@@ -111,7 +113,9 @@ fun ListDetailView(
                 modifier = Modifier.fillMaxSize(),
                 contentPadding = PaddingValues(top = 16.dp, bottom = 140.dp)
             ) {
-                // Progress Card
+                // Progress Card — list name sits in its own block up top, in the
+                // surface's text color, with a divider before the primary-colored
+                // progress stats so the two don't blur into one visual unit.
                 item {
                     Surface(
                         modifier = Modifier
@@ -125,11 +129,13 @@ fun ListDetailView(
                             Text(
                                 list.shopName,
                                 style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Black),
-                                color = MaterialTheme.colorScheme.primary,
+                                color = MaterialTheme.colorScheme.onSurface,
                                 maxLines = 1,
                                 overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
                             )
-                            Spacer(modifier = Modifier.height(8.dp))
+                            Spacer(modifier = Modifier.height(16.dp))
+                            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
+                            Spacer(modifier = Modifier.height(16.dp))
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
                                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -137,33 +143,33 @@ fun ListDetailView(
                             ) {
                                 Text(
                                     stringResource(R.string.shopping_progress_title),
-                                    style = MaterialTheme.typography.titleLarge.copy(
-                                        fontWeight = FontWeight.Black,
-                                        fontSize = 24.sp
-                                    ),
+                                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
                                     color = MaterialTheme.colorScheme.primary
                                 )
-                                Text(
-                                    "${(progress * 100).toInt()}%", 
-                                    style = MaterialTheme.typography.headlineMedium.copy(fontWeight = FontWeight.Black),
-                                    color = MaterialTheme.colorScheme.primary
-                                )
-                            }
-                            Spacer(modifier = Modifier.height(16.dp))
-                            Box(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .height(8.dp)
-                                    .clip(CircleShape)
-                                    .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.1f))
-                            ) {
                                 Box(
-                                    modifier = Modifier
-                                        .fillMaxWidth(progress)
-                                        .fillMaxHeight()
-                                        .clip(CircleShape)
-                                        .background(MaterialTheme.colorScheme.primary)
-                                )
+                                    modifier = Modifier.size(56.dp),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    CircularProgressIndicator(
+                                        progress = { 1f },
+                                        modifier = Modifier.fillMaxSize(),
+                                        color = MaterialTheme.colorScheme.primary.copy(alpha = 0.1f),
+                                        strokeWidth = 5.dp,
+                                        strokeCap = StrokeCap.Round
+                                    )
+                                    CircularProgressIndicator(
+                                        progress = { animatedProgress },
+                                        modifier = Modifier.fillMaxSize(),
+                                        color = MaterialTheme.colorScheme.primary,
+                                        strokeWidth = 5.dp,
+                                        strokeCap = StrokeCap.Round
+                                    )
+                                    Text(
+                                        "${(animatedProgress * 100).toInt()}%",
+                                        style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Black),
+                                        color = MaterialTheme.colorScheme.primary
+                                    )
+                                }
                             }
                         }
                     }
@@ -299,6 +305,14 @@ fun ListDetailView(
                             value = newItemName,
                             onValueChange = { newItemName = it },
                             modifier = Modifier.weight(1f),
+                            placeholder = {
+                                Text(
+                                    stringResource(R.string.label_item_name),
+                                    style = MaterialTheme.typography.labelSmall,
+                                    maxLines = 1,
+                                    overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
+                                )
+                            },
                             shape = RoundedCornerShape(24.dp),
                             colors = TextFieldDefaults.colors(
                                 focusedContainerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f),

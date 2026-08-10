@@ -960,6 +960,7 @@ fun CreateListScreen(
                         value = newItemName,
                         onValueChange = { newItemName = it },
                         modifier = Modifier.weight(1f),
+                        placeholder = { Text(stringResource(R.string.label_item_name)) },
                         colors = TextFieldDefaults.colors(
                             focusedContainerColor = MaterialTheme.colorScheme.surfaceContainerLow,
                             unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainerLow
