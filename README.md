@@ -1,4 +1,4 @@
-# 🛒 Kade Yamu (කඩේ යං) - Android App
+# 🛒 Kade Yamu (කඩේ යමු) - Android App
 
 **Kade Yamu** is a modern Android application designed to streamline local shopping, manage grocery lists, and connect users with neighborhood stores efficiently. Built with a clean UI and smooth performance in mind.
 
