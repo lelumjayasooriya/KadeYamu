@@ -132,7 +132,7 @@ fun CurrentListsScreen(
                     .fillMaxSize()
                     .padding(padding),
                 verticalArrangement = Arrangement.spacedBy(16.dp),
-                contentPadding = PaddingValues(top = 24.dp, bottom = 120.dp)
+                contentPadding = PaddingValues(top = 24.dp, bottom = 180.dp)
             ) {
                 item {
                     Column(modifier = Modifier.padding(horizontal = 24.dp)) {
@@ -961,9 +961,12 @@ fun CreateListScreen(
                         onValueChange = { newItemName = it },
                         modifier = Modifier.weight(1f),
                         placeholder = { Text(stringResource(R.string.label_item_name)) },
+                        shape = RoundedCornerShape(16.dp),
                         colors = TextFieldDefaults.colors(
                             focusedContainerColor = MaterialTheme.colorScheme.surfaceContainerLow,
-                            unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainerLow
+                            unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+                            focusedIndicatorColor = Color.Transparent,
+                            unfocusedIndicatorColor = Color.Transparent
                         ),
                         singleLine = true
                     )

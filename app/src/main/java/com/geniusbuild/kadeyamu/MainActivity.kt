@@ -221,7 +221,7 @@ fun KadeYamuApp() {
                     hostState = snackbarHostState,
                     modifier = Modifier
                         .align(Alignment.BottomCenter)
-                        .padding(bottom = 100.dp) // Leave room for the ModernBottomNavBar pill
+                        .padding(bottom = 96.dp) // Leave room for the ModernBottomNavBar
                 )
 
                 if (networkStatus == NetworkObserver.Status.Unavailable) {

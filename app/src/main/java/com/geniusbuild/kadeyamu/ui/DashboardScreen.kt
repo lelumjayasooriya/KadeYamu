@@ -1,16 +1,24 @@
 package com.geniusbuild.kadeyamu.ui
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+import com.geniusbuild.kadeyamu.ui.components.AddListButton
 import com.geniusbuild.kadeyamu.ui.components.ModernBottomNavBar
 import com.geniusbuild.kadeyamu.ui.list.CurrentListsScreen
 import com.geniusbuild.kadeyamu.ui.list.ListViewModel
@@ -34,11 +42,30 @@ fun DashboardScreen(
     val selectedListId by listViewModel.selectedListId.collectAsState()
     val isCreatingList by listViewModel.isCreatingList.collectAsState()
 
+    // A selected list only makes sense while its tab is on screen. Without this, leaving
+    // via History/Settings and tapping back into Lists would reopen whatever detail view
+    // was last showing instead of the list overview.
+    LaunchedEffect(pagerState) {
+        snapshotFlow { pagerState.currentPage }
+            .collect { page ->
+                if (tabs.getOrNull(page) != Tab.CurrentLists) {
+                    listViewModel.clearSelectedList()
+                }
+            }
+    }
+
     // Use derivedStateOf for smooth, performant visibility calculation
     val showNavBar by remember(pagerState.currentPage, selectedListId, isCreatingList) {
         derivedStateOf {
             (tabs.getOrNull(pagerState.currentPage) != Tab.CurrentLists || selectedListId == null) &&
                 !isCreatingList
+        }
+    }
+    // "+ List" is only meaningful on the Lists tab itself, unlike the nav bar which stays
+    // visible everywhere - showing it on History/Settings would just overlap their content.
+    val showAddButton by remember(pagerState.currentPage, showNavBar) {
+        derivedStateOf {
+            showNavBar && tabs.getOrNull(pagerState.currentPage) == Tab.CurrentLists
         }
     }
 
@@ -60,17 +87,17 @@ fun DashboardScreen(
                         onShowSnackbar,
                         onNavigateToHistory = {
                             scope.launch {
-                                pagerState.animateScrollToPage(tabs.indexOf(Tab.OldLists))
+                                pagerState.scrollToPage(tabs.indexOf(Tab.OldLists))
                             }
                         }
                     )
                 }
                 Tab.OldLists -> {
                     OldListsScreen(
-                        listViewModel, 
+                        listViewModel,
                         onNavigateToCurrent = {
                             scope.launch {
-                                pagerState.animateScrollToPage(0)
+                                pagerState.scrollToPage(0)
                             }
                         },
                         onShowSnackbar = onShowSnackbar
@@ -87,21 +114,37 @@ fun DashboardScreen(
             visible = showNavBar,
             enter = slideInVertically(initialOffsetY = { it }),
             exit = slideOutVertically(targetOffsetY = { it }),
-            modifier = Modifier.align(androidx.compose.ui.Alignment.BottomCenter)
+            modifier = Modifier.align(Alignment.BottomCenter)
         ) {
             ModernBottomNavBar(
                 pagerState = pagerState,
                 onTabSelected = { tab ->
                     scope.launch {
-                        pagerState.animateScrollToPage(tabs.indexOf(tab))
-                    }
-                },
-                onAddClick = {
-                    scope.launch {
-                        pagerState.animateScrollToPage(tabs.indexOf(Tab.CurrentLists))
-                        listViewModel.setCreatingList(true)
+                        // scrollToPage (not animateScrollToPage): a tap on a non-adjacent tab
+                        // (e.g. Lists -> Settings) would otherwise animate the pager through
+                        // the History page in between, which briefly flashes History's
+                        // indicator as "selected" since its highlight tracks the live scroll
+                        // offset - a jump should land directly on the target tab instead.
+                        pagerState.scrollToPage(tabs.indexOf(tab))
                     }
                 }
+            )
+        }
+
+        // "+ List" floats independently on the bottom-right, above the nav bar, and
+        // slides/fades in from the right (rather than just vanishing) whenever another
+        // tab is opened.
+        AnimatedVisibility(
+            visible = showAddButton,
+            enter = slideInHorizontally(initialOffsetX = { it }) + fadeIn(),
+            exit = slideOutHorizontally(targetOffsetX = { it }) + fadeOut(),
+            modifier = Modifier.align(Alignment.BottomEnd)
+        ) {
+            AddListButton(
+                onClick = { listViewModel.setCreatingList(true) },
+                modifier = Modifier
+                    .navigationBarsPadding()
+                    .padding(end = 16.dp, bottom = 88.dp)
             )
         }
     }

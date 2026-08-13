@@ -35,9 +35,13 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.credentials.CreatePasswordRequest
 import androidx.credentials.CredentialManager
 import androidx.credentials.CustomCredential
 import androidx.credentials.GetCredentialRequest
+import androidx.credentials.GetPasswordOption
+import androidx.credentials.PasswordCredential
+import androidx.credentials.exceptions.CreateCredentialException
 import androidx.credentials.exceptions.GetCredentialCancellationException
 import androidx.credentials.exceptions.GetCredentialException
 import androidx.credentials.exceptions.NoCredentialException
@@ -205,10 +209,35 @@ fun LoginScreen(
     var email by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
     var passwordVisible by remember { mutableStateOf(false) }
+    val context = LocalContext.current
 
     LaunchedEffect(authState) {
         if (authState is AuthState.Authenticated) {
             onAuthSuccess()
+        }
+    }
+
+    // Offer whatever password this device already has saved for the app, so a returning
+    // user can pick it from the system sheet instead of retyping it. Silent by design:
+    // "no saved credential" and "user dismissed the sheet" are both routine, not errors.
+    LaunchedEffect(Unit) {
+        try {
+            val credentialManager = CredentialManager.create(context)
+            val request = GetCredentialRequest.Builder()
+                .addCredentialOption(GetPasswordOption())
+                .build()
+            val response = credentialManager.getCredential(context, request)
+            val credential = response.credential
+            if (credential is PasswordCredential) {
+                email = credential.id
+                password = credential.password
+            }
+        } catch (e: GetCredentialCancellationException) {
+            // User dismissed the picker — they'll type it in manually.
+        } catch (e: NoCredentialException) {
+            // Must precede GetCredentialException, which it extends.
+        } catch (e: GetCredentialException) {
+            Log.e("LoginScreen", "Saved password lookup failed: type=${e.type}", e)
         }
     }
 
@@ -334,7 +363,7 @@ fun LoginScreen(
                     )
                 } else {
                     Button(
-                        onClick = { viewModel.login(email.trim(), password) },
+                        onClick = { viewModel.login(email.trim(), password.trim()) },
                         modifier = Modifier
                             .fillMaxWidth()
                             .height(60.dp),
@@ -386,9 +415,22 @@ fun RegisterScreen(
     var email by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
     var passwordVisible by remember { mutableStateOf(false) }
+    val context = LocalContext.current
 
     LaunchedEffect(authState) {
         if (authState is AuthState.Authenticated) {
+            // Best-effort: offer to save the just-created credential to the device's
+            // password manager before moving on. A declined or unsupported save should
+            // never block the new account from reaching the dashboard.
+            try {
+                val credentialManager = CredentialManager.create(context)
+                credentialManager.createCredential(
+                    context,
+                    CreatePasswordRequest(email.trim(), password.trim())
+                )
+            } catch (e: CreateCredentialException) {
+                Log.e("RegisterScreen", "Credential save skipped: type=${e.type}", e)
+            }
             onAuthSuccess()
         }
     }
@@ -523,7 +565,7 @@ fun RegisterScreen(
                     )
                 } else {
                     Button(
-                        onClick = { viewModel.register(name.trim(), email.trim(), password) },
+                        onClick = { viewModel.register(name.trim(), email.trim(), password.trim()) },
                         modifier = Modifier
                             .fillMaxWidth()
                             .height(60.dp),
