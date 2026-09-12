@@ -52,8 +52,9 @@ fun OnboardingScreen(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .statusBarsPadding()
-            .navigationBarsPadding()
+            // safeDrawing rather than the two bar paddings: it also clears a landscape
+            // display cutout, which the edge-to-edge window draws into.
+            .safeDrawingPadding()
             .padding(horizontal = 24.dp)
     ) {
         Column(

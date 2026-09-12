@@ -41,17 +41,18 @@ import androidx.credentials.CustomCredential
 import androidx.credentials.GetCredentialRequest
 import androidx.credentials.GetPasswordOption
 import androidx.credentials.PasswordCredential
-import androidx.credentials.exceptions.CreateCredentialException
 import androidx.credentials.exceptions.GetCredentialCancellationException
 import androidx.credentials.exceptions.GetCredentialException
 import androidx.credentials.exceptions.NoCredentialException
 import com.geniusbuild.kadeyamu.R
 import com.geniusbuild.kadeyamu.ui.components.AppLogo
+import com.geniusbuild.kadeyamu.ui.components.scaffoldContentWindowInsets
 import com.geniusbuild.kadeyamu.ui.theme.Primary
 import com.geniusbuild.kadeyamu.ui.theme.SurfaceSubtle
 import com.google.android.libraries.identity.googleid.GetGoogleIdOption
 import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential
 import com.google.android.libraries.identity.googleid.GoogleIdTokenParsingException
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 
 @Composable
@@ -112,6 +113,10 @@ fun GetStartedScreen(onLoginClick: () -> Unit, onRegisterClick: () -> Unit) {
         Column(
             modifier = Modifier
                 .fillMaxSize()
+                // The gradient behind this column stays full-bleed, but its content has to
+                // step inside the system bars and any cutout: the window is edge-to-edge,
+                // so without this the "Create account" button sits under the navigation bar.
+                .safeDrawingPadding()
                 .padding(24.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
@@ -211,8 +216,11 @@ fun LoginScreen(
     var passwordVisible by remember { mutableStateOf(false) }
     val context = LocalContext.current
 
-    LaunchedEffect(authState) {
-        if (authState is AuthState.Authenticated) {
+    // Keyed on the boolean for the same reason as RegisterScreen: the session listener
+    // re-emits Authenticated after login() does, which would navigate a second time.
+    val isAuthenticated = authState is AuthState.Authenticated
+    LaunchedEffect(isAuthenticated) {
+        if (isAuthenticated) {
             onAuthSuccess()
         }
     }
@@ -238,11 +246,18 @@ fun LoginScreen(
             // Must precede GetCredentialException, which it extends.
         } catch (e: GetCredentialException) {
             Log.e("LoginScreen", "Saved password lookup failed: type=${e.type}", e)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            // A credential provider that fails outside its documented exception type
+            // must not take the login screen down with it.
+            Log.e("LoginScreen", "Saved password lookup failed", e)
         }
     }
 
     Scaffold(
         containerColor = MaterialTheme.colorScheme.surface,
+        contentWindowInsets = scaffoldContentWindowInsets,
         topBar = {
             TopAppBar(
                 title = { },
@@ -417,26 +432,43 @@ fun RegisterScreen(
     var passwordVisible by remember { mutableStateOf(false) }
     val context = LocalContext.current
 
-    LaunchedEffect(authState) {
-        if (authState is AuthState.Authenticated) {
+    // Keyed on *whether* we are authenticated rather than on the state object: the
+    // session listener re-emits Authenticated with a freshly synced profile moments
+    // after register() emits its own, and keying on the object would cancel this
+    // effect mid-flight -- tearing down the save-password sheet while it is on
+    // screen -- and then re-run it, navigating twice.
+    val isAuthenticated = authState is AuthState.Authenticated
+    LaunchedEffect(isAuthenticated) {
+        if (!isAuthenticated) return@LaunchedEffect
+        val credentialId = email.trim()
+        val credentialPassword = password.trim()
+        // Only an email/password sign-up has a credential worth saving: a Google
+        // sign-up from this screen leaves both fields empty, and CreatePasswordRequest
+        // rejects empty values with IllegalArgumentException.
+        if (credentialId.isNotEmpty() && credentialPassword.isNotEmpty()) {
             // Best-effort: offer to save the just-created credential to the device's
-            // password manager before moving on. A declined or unsupported save should
-            // never block the new account from reaching the dashboard.
+            // password manager before moving on. A declined, unsupported or outright
+            // broken save must never block the new account from reaching the
+            // dashboard, so every failure is swallowed -- not just the documented
+            // CreateCredentialException ones.
             try {
                 val credentialManager = CredentialManager.create(context)
                 credentialManager.createCredential(
                     context,
-                    CreatePasswordRequest(email.trim(), password.trim())
+                    CreatePasswordRequest(credentialId, credentialPassword)
                 )
-            } catch (e: CreateCredentialException) {
-                Log.e("RegisterScreen", "Credential save skipped: type=${e.type}", e)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log.e("RegisterScreen", "Credential save skipped", e)
             }
-            onAuthSuccess()
         }
+        onAuthSuccess()
     }
 
     Scaffold(
         containerColor = MaterialTheme.colorScheme.surface,
+        contentWindowInsets = scaffoldContentWindowInsets,
         topBar = {
             TopAppBar(
                 title = { },
@@ -618,6 +650,7 @@ fun ForgotPasswordScreen(viewModel: AuthViewModel, onBack: () -> Unit) {
 
     Scaffold(
         containerColor = MaterialTheme.colorScheme.surface,
+        contentWindowInsets = scaffoldContentWindowInsets,
         topBar = {
             TopAppBar(
                 title = { },
@@ -815,6 +848,13 @@ private fun GoogleSignInButton(enabled: Boolean, onIdToken: (String) -> Unit) {
                     Toast.makeText(context, genericFailure, Toast.LENGTH_SHORT).show()
                 } catch (e: GoogleIdTokenParsingException) {
                     Log.e("GoogleSignIn", "ID token parsing failed", e)
+                    Toast.makeText(context, genericFailure, Toast.LENGTH_SHORT).show()
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    // A credential provider that fails outside its documented exception
+                    // types must not take the app down mid sign-in.
+                    Log.e("GoogleSignIn", "Sign-in failed", e)
                     Toast.makeText(context, genericFailure, Toast.LENGTH_SHORT).show()
                 }
             }

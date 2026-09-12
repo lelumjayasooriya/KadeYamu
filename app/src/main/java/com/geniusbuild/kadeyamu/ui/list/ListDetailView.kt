@@ -41,6 +41,7 @@ import com.geniusbuild.kadeyamu.R
 import com.geniusbuild.kadeyamu.data.model.GroceryItem
 import com.geniusbuild.kadeyamu.data.model.GroceryList
 import com.geniusbuild.kadeyamu.ui.components.EmojiPickerDialog
+import com.geniusbuild.kadeyamu.ui.components.scaffoldContentWindowInsets
 import com.geniusbuild.kadeyamu.utils.EmojiSuggester
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -68,6 +69,7 @@ fun ListDetailView(
 
     Scaffold(
         containerColor = MaterialTheme.colorScheme.surface,
+        contentWindowInsets = scaffoldContentWindowInsets,
         topBar = {
             Column(
                 modifier = Modifier

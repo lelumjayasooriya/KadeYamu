@@ -33,6 +33,7 @@ import androidx.compose.ui.unit.sp
 import com.geniusbuild.kadeyamu.R
 import com.geniusbuild.kadeyamu.data.model.GroceryList
 import com.geniusbuild.kadeyamu.ui.components.BrandedHeaderImage
+import com.geniusbuild.kadeyamu.ui.components.scaffoldContentWindowInsets
 import com.geniusbuild.kadeyamu.utils.EmojiSuggester
 import java.text.SimpleDateFormat
 import java.util.*
@@ -54,7 +55,8 @@ fun OldListsScreen(
     val listReusedMessage = stringResource(R.string.list_reused_message)
 
     Scaffold(
-        containerColor = MaterialTheme.colorScheme.surface
+        containerColor = MaterialTheme.colorScheme.surface,
+        contentWindowInsets = scaffoldContentWindowInsets
     ) { padding ->
         LazyVerticalGrid(
             columns = GridCells.Fixed(1),

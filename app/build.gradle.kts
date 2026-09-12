@@ -14,8 +14,8 @@ android {
         applicationId = "com.geniusbuild.kadeyamu"
         minSdk = 24
         targetSdk = 37
-        versionCode = 14
-        versionName = "1.0"
+        versionCode = 16
+        versionName = "1.1"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }

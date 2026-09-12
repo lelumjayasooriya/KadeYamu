@@ -65,6 +65,7 @@ import androidx.compose.ui.unit.sp
 import com.geniusbuild.kadeyamu.R
 import com.geniusbuild.kadeyamu.notifications.NotificationScheduler
 import com.geniusbuild.kadeyamu.ui.components.BrandedHeaderImage
+import com.geniusbuild.kadeyamu.ui.components.scaffoldContentWindowInsets
 import com.geniusbuild.kadeyamu.ui.list.ListViewModel
 import com.geniusbuild.kadeyamu.utils.ThemePreferences
 import java.text.SimpleDateFormat
@@ -181,7 +182,8 @@ fun SettingsScreen(
     )
 
     Scaffold(
-        containerColor = MaterialTheme.colorScheme.surface
+        containerColor = MaterialTheme.colorScheme.surface,
+        contentWindowInsets = scaffoldContentWindowInsets
     ) { padding ->
         LazyColumn(
             modifier = Modifier

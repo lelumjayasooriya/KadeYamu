@@ -52,6 +52,7 @@ import com.geniusbuild.kadeyamu.data.model.GroceryList
 import com.geniusbuild.kadeyamu.ui.components.BrandedHeaderImage
 import com.geniusbuild.kadeyamu.ui.components.EmojiPickerDialog
 import com.geniusbuild.kadeyamu.ui.components.EmojiPreviewButton
+import com.geniusbuild.kadeyamu.ui.components.scaffoldContentWindowInsets
 import com.geniusbuild.kadeyamu.ui.profile.ProfileViewModel
 import com.geniusbuild.kadeyamu.utils.EmojiSuggester
 import kotlinx.coroutines.Job
@@ -110,7 +111,8 @@ fun CurrentListsScreen(
     }
 
     Scaffold(
-        containerColor = MaterialTheme.colorScheme.surface
+        containerColor = MaterialTheme.colorScheme.surface,
+        contentWindowInsets = scaffoldContentWindowInsets
     ) { padding ->
         if (selectedListId != null && selectedList != null) {
                 ListDetailView(
@@ -771,6 +773,7 @@ fun CreateListScreen(
 
     Scaffold(
         containerColor = MaterialTheme.colorScheme.surface,
+        contentWindowInsets = scaffoldContentWindowInsets,
         topBar = {
             Row(
                 modifier = Modifier

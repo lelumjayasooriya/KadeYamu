@@ -6,6 +6,7 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -76,9 +77,13 @@ fun KadeYamuApp() {
 
     // First-run onboarding: brand-new accounts are created with onboardingCompleted=false
     // and land on the onboarding flow instead of the dashboard until they finish it.
+    // Read straight off the StateFlow rather than the captured `authState`: this runs
+    // from navigation callbacks held by the NavHost graph, which is built once, so a
+    // captured value can be a composition behind and send a brand-new account to the
+    // dashboard instead of onboarding.
     fun postAuthDestination(): String {
         val needsOnboarding =
-            (authState as? AuthState.Authenticated)?.user?.onboardingCompleted == false
+            (authViewModel.authState.value as? AuthState.Authenticated)?.user?.onboardingCompleted == false
         return if (needsOnboarding) Screen.Onboarding.route else Screen.Dashboard.route
     }
 
@@ -221,6 +226,11 @@ fun KadeYamuApp() {
                     hostState = snackbarHostState,
                     modifier = Modifier
                         .align(Alignment.BottomCenter)
+                        // ModernBottomNavBar is itself navigationBarsPadding() + 72dp tall, so
+                        // the 96dp offset has to start above the navigation bar as well —
+                        // measured from the window edge it landed behind the bar on devices
+                        // with 3-button navigation.
+                        .navigationBarsPadding()
                         .padding(bottom = 96.dp) // Leave room for the ModernBottomNavBar
                 )
 
