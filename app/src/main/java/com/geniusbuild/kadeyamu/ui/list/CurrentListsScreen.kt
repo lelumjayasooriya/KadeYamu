@@ -52,6 +52,7 @@ import com.geniusbuild.kadeyamu.data.model.GroceryList
 import com.geniusbuild.kadeyamu.ui.components.BrandedHeaderImage
 import com.geniusbuild.kadeyamu.ui.components.EmojiPickerDialog
 import com.geniusbuild.kadeyamu.ui.components.EmojiPreviewButton
+import com.geniusbuild.kadeyamu.ui.components.ItemSuggestionRow
 import com.geniusbuild.kadeyamu.ui.components.scaffoldContentWindowInsets
 import com.geniusbuild.kadeyamu.ui.profile.ProfileViewModel
 import com.geniusbuild.kadeyamu.utils.EmojiSuggester
@@ -92,6 +93,8 @@ fun CurrentListsScreen(
     val userProfile by profileViewModel.userProfile.collectAsState()
     val context = LocalContext.current
     val showAddSheet by listViewModel.isCreatingList.collectAsState()
+    val createDraft by listViewModel.createDraft.collectAsState()
+    val itemSuggestions by listViewModel.itemSuggestions.collectAsState()
     val selectedListId by listViewModel.selectedListId.collectAsState()
 
     // Resolved here (composable context) so they can be used inside the plain
@@ -126,7 +129,8 @@ fun CurrentListsScreen(
                     onDeleteItem = { listId: String, itemId: String ->
                         listViewModel.deleteItemFromList(listId, itemId)
                     },
-                    onNavigateToHistory = onNavigateToHistory
+                    onNavigateToHistory = onNavigateToHistory,
+                    itemSuggestions = itemSuggestions
                 )
         } else {
             LazyColumn(
@@ -347,6 +351,9 @@ fun CurrentListsScreen(
         ) {
             CreateListScreen(
                 favoriteStores = userProfile?.favoriteStores ?: emptyList(),
+                initialName = createDraft?.listName ?: "",
+                initialItems = createDraft?.items ?: emptyList(),
+                itemSuggestions = itemSuggestions,
                 onBack = { listViewModel.setCreatingList(false) },
                 onSave = { name, date, items, reminderTimeSlot ->
                     listViewModel.addNewList(context, name, date, items, reminderTimeSlot)
@@ -721,14 +728,19 @@ fun CreateListScreen(
     favoriteStores: List<String>,
     onBack: () -> Unit,
     onSave: (String, Long?, List<GroceryItem>, String) -> Unit,
-    validateDate: (Long) -> Boolean
+    validateDate: (Long) -> Boolean,
+    initialName: String = "",
+    initialItems: List<GroceryItem> = emptyList(),
+    itemSuggestions: List<GroceryItem> = emptyList()
 ) {
-    var shopName by remember { mutableStateOf("") }
+    // Keyed on the prefill so opening the screen from a typed prompt (or from the plain "+ List"
+    // button, which resets the prefill to empty) starts from that prompt's contents.
+    var shopName by remember(initialName) { mutableStateOf(initialName) }
     var selectedDate by remember { mutableStateOf<Long?>(null) }
     var showDatePicker by remember { mutableStateOf(false) }
     var reminderEnabled by remember { mutableStateOf(false) }
     var reminderTimeSlot by remember { mutableStateOf("Morning") }
-    var items by remember { mutableStateOf(listOf<GroceryItem>()) }
+    var items by remember(initialItems) { mutableStateOf(initialItems) }
 
     var newItemName by remember { mutableStateOf("") }
     var newItemQty by remember { mutableStateOf("1") }
@@ -975,6 +987,17 @@ fun CreateListScreen(
                     )
                 }
 
+                ItemSuggestionRow(
+                    query = newItemName,
+                    suggestions = itemSuggestions,
+                    onPick = { picked ->
+                        newItemName = picked.itemName
+                        newItemUnit = picked.scaleUnit
+                        newItemEmojiOverride = picked.emoji.ifBlank { null }
+                    },
+                    modifier = Modifier.padding(top = 8.dp)
+                )
+
                 Spacer(modifier = Modifier.height(8.dp))
 
                 Row(
@@ -1041,7 +1064,7 @@ fun CreateListScreen(
                                     onDismissRequest = { unitExpanded = false },
                                     shape = RoundedCornerShape(20.dp)
                                 ) {
-                                    listOf("pcs", "kg", "g", "l").forEach { unit ->
+                                    listOf("pcs", "kg", "g", "l", "ml").forEach { unit ->
                                         DropdownMenuItem(text = { Text(unit) }, onClick = { newItemUnit = unit; unitExpanded = false })
                                     }
                                 }
@@ -1302,7 +1325,7 @@ fun BuilderItemQuantityDialog(
                         onDismissRequest = { unitExpanded = false },
                         shape = RoundedCornerShape(20.dp)
                     ) {
-                        listOf("pcs", "kg", "g", "l").forEach { option ->
+                        listOf("pcs", "kg", "g", "l", "ml").forEach { option ->
                             DropdownMenuItem(text = { Text(option) }, onClick = { unit = option; unitExpanded = false })
                         }
                     }

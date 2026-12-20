@@ -7,10 +7,17 @@ import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.slideOutVertically
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.ime
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.union
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.material3.Scaffold
@@ -19,6 +26,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.geniusbuild.kadeyamu.ui.components.AddListButton
+import com.geniusbuild.kadeyamu.ui.components.ListPromptField
 import com.geniusbuild.kadeyamu.ui.components.ModernBottomNavBar
 import com.geniusbuild.kadeyamu.ui.list.CurrentListsScreen
 import com.geniusbuild.kadeyamu.ui.list.ListViewModel
@@ -26,6 +34,7 @@ import com.geniusbuild.kadeyamu.ui.list.OldListsScreen
 import com.geniusbuild.kadeyamu.ui.navigation.Tab
 import com.geniusbuild.kadeyamu.ui.profile.SettingsScreen
 import com.geniusbuild.kadeyamu.ui.profile.ProfileViewModel
+import com.geniusbuild.kadeyamu.utils.ListPromptParser
 import kotlinx.coroutines.launch
 
 @Composable
@@ -41,6 +50,7 @@ fun DashboardScreen(
     
     val selectedListId by listViewModel.selectedListId.collectAsState()
     val isCreatingList by listViewModel.isCreatingList.collectAsState()
+    var promptText by remember { mutableStateOf("") }
 
     // A selected list only makes sense while its tab is on screen. Without this, leaving
     // via History/Settings and tapping back into Lists would reopen whatever detail view
@@ -131,21 +141,36 @@ fun DashboardScreen(
             )
         }
 
-        // "+ List" floats independently on the bottom-right, above the nav bar, and
-        // slides/fades in from the right (rather than just vanishing) whenever another
-        // tab is opened.
+        // The type-a-list field and "+ List" float together above the nav bar, and slide/fade in
+        // from the right (rather than just vanishing) whenever another tab is opened.
         AnimatedVisibility(
             visible = showAddButton,
             enter = slideInHorizontally(initialOffsetX = { it }) + fadeIn(),
             exit = slideOutHorizontally(targetOffsetX = { it }) + fadeOut(),
-            modifier = Modifier.align(Alignment.BottomEnd)
+            modifier = Modifier.align(Alignment.BottomCenter)
         ) {
-            AddListButton(
-                onClick = { listViewModel.setCreatingList(true) },
+            Row(
                 modifier = Modifier
-                    .navigationBarsPadding()
-                    .padding(end = 16.dp, bottom = 88.dp)
-            )
+                    .fillMaxWidth()
+                    // max(navigation bar, IME) so the row clears the keyboard while it is open and
+                    // the navigation bar while it isn't. Applying both paddings would stack them.
+                    .windowInsetsPadding(WindowInsets.navigationBars.union(WindowInsets.ime))
+                    .padding(horizontal = 16.dp)
+                    .padding(bottom = 88.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                ListPromptField(
+                    value = promptText,
+                    onValueChange = { promptText = it },
+                    onSubmit = {
+                        listViewModel.startCreatingFromPrompt(ListPromptParser.parse(promptText))
+                        promptText = ""
+                    },
+                    modifier = Modifier.weight(1f)
+                )
+                AddListButton(onClick = { listViewModel.setCreatingList(true) })
+            }
         }
     }
 }

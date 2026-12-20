@@ -119,6 +119,10 @@
     <string name="favourite_removed_message">ප්‍රියතමයන්ගෙන් ඉවත් කරන ලදී</string>
     <string name="list_reused_message">ලැයිස්තුව ඔබේ ක්‍රියාකාරී ලැයිස්තු වලට එකතු කරන ලදී</string>
 
+    <!-- Type-a-list prompt -->
+    <string name="prompt_list_placeholder">අද ලැයිස්තුව, සීනි 1kg, කිරි 1l</string>
+    <string name="action_build_list_from_prompt">පෙළෙන් ලැයිස්තුව සාදන්න</string>
+
     <!-- Create New List sheet -->
     <string name="create_list_title">නව ලැයිස්තුවක් සාදන්න</string>
     <string name="label_list_name">ලැයිස්තුවේ නම</string>
@@ -152,6 +156,9 @@
     </plurals>
     <string name="shopping_progress_title">සාප්පු ප්‍රගතිය</string>
     <string name="section_collected">එකතු කළ</string>
+    <string name="detail_reuse_card_title">පෙර ලැයිස්තුවක් නැවත භාවිත කරන්න</string>
+    <string name="detail_reuse_card_desc">ඔබේ ඉතිහාසයට ගොස් පෙර ලැයිස්තුවක් තට්ටු කිහිපයකින් නැවත භාවිත කරන්න.</string>
+    <string name="action_view_history">ඉතිහාසය බලන්න</string>
 
     <!-- Edit Item dialog -->
     <string name="edit_item_title">අයිතමය සංස්කරණය කරන්න</string>
@@ -196,6 +203,7 @@
     <string name="error_password_too_short">මුරපදයේ අවම වශයෙන් අක්ෂර 6ක් තිබිය යුතුය</string>
     <string name="error_passwords_mismatch">මුරපද නොගැලපේ</string>
     <string name="error_password_update_failed">මුරපදය යාවත්කාලීන කිරීම අසාර්ථක විය</string>
+    <string name="error_reminder_settings_update_failed">මතක් කිරීමේ සැකසුම් යාවත්කාලීන කිරීමට නොහැකි විය. නැවත උත්සාහ කරන්න.</string>
 
     <!-- Settings snackbar messages -->
     <string name="password_updated_success">මුරපදය සාර්ථකව යාවත්කාලීන කරන ලදී</string>
@@ -203,10 +211,8 @@
     <string name="notification_permission_needed">මතක් කිරීම් යැවීමට දැනුම්දීම් අවසරය අවශ්‍යයි</string>
     <string name="notifications_blocked">දැනුම්දීම් අවහිර කර ඇත. පද්ධති සැකසුම් වලින් ඒවා සක්‍රීය කරන්න.</string>
 
-    <!-- No internet dialog -->
-    <string name="no_internet_title">අන්තර්ජාල සම්බන්ධතාවයක් නැත</string>
-    <string name="no_internet_desc">ඔබේ සාප්පු ලැයිස්තු සමමුහුර්ත කිරීමට Kade Yamu හට ක්‍රියාකාරී අන්තර්ජාල සම්බන්ධතාවයක් අවශ්‍යයි. කරුණාකර ඔබේ සැකසුම් පරීක්ෂා කර නැවත උත්සාහ කරන්න.</string>
-    <string name="action_try_again">නැවත උත්සාහ කරන්න</string>
+    <!-- Offline banner -->
+    <string name="offline_banner">නොබැඳිව — වෙනස්කම් පසුව සමමුහුර්ත වේ</string>
 
     <!-- Notifications -->
     <string name="notification_channel_name">සාප්පු මතක් කිරීම්</string>

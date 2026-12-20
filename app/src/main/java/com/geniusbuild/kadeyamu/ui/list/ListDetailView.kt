@@ -41,6 +41,7 @@ import com.geniusbuild.kadeyamu.R
 import com.geniusbuild.kadeyamu.data.model.GroceryItem
 import com.geniusbuild.kadeyamu.data.model.GroceryList
 import com.geniusbuild.kadeyamu.ui.components.EmojiPickerDialog
+import com.geniusbuild.kadeyamu.ui.components.ItemSuggestionRow
 import com.geniusbuild.kadeyamu.ui.components.scaffoldContentWindowInsets
 import com.geniusbuild.kadeyamu.utils.EmojiSuggester
 
@@ -53,11 +54,13 @@ fun ListDetailView(
     onEditItem: (String, String, String, Double, String, String) -> Unit,
     onAddItem: (String, GroceryItem) -> Unit,
     onDeleteItem: (String, String) -> Unit,
-    onNavigateToHistory: () -> Unit
+    onNavigateToHistory: () -> Unit,
+    itemSuggestions: List<GroceryItem> = emptyList()
 ) {
     var newItemName by remember { mutableStateOf("") }
     var newItemQty by remember { mutableStateOf("1") }
     var newItemUnit by remember { mutableStateOf("pcs") }
+    var newItemEmojiOverride by remember { mutableStateOf<String?>(null) }
 
     val collectedCount = list.items.count { it.isCollected }
     val totalCount = list.items.size
@@ -221,7 +224,9 @@ fun ListDetailView(
                 item {
                     Column(modifier = Modifier.padding(vertical = 32.dp)) {
                         Text(
-                            "SUGGESTED FOR YOU",
+                            // Uppercased the way ProfileSection does it, rather than baked into
+                            // the string, so translations aren't forced to carry the styling.
+                            stringResource(R.string.suggested_lists_title).uppercase(),
                             style = MaterialTheme.typography.labelSmall.copy(
                                 fontWeight = FontWeight.Bold,
                                 letterSpacing = 1.sp
@@ -254,27 +259,26 @@ fun ListDetailView(
                                 }
                                 Column(modifier = Modifier.padding(24.dp)) {
                                     Text(
-                                        "Reuse a Previous List",
+                                        stringResource(R.string.detail_reuse_card_title),
                                         style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Black)
                                     )
                                     Text(
-                                        "Access your history and reuse one of your previous lists in a couple of taps.",
+                                        stringResource(R.string.detail_reuse_card_desc),
                                         style = MaterialTheme.typography.bodyMedium,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
                                         modifier = Modifier.padding(vertical = 8.dp)
                                     )
+                                    // No explicit colors: the Material defaults are already
+                                    // primary/onPrimary, which the hardcoded green was imitating
+                                    // in light mode and clashing with in dark.
                                     Button(
                                         onClick = { onNavigateToHistory() },
                                         modifier = Modifier.fillMaxWidth().padding(top = 16.dp),
-                                        shape = RoundedCornerShape(16.dp),
-                                        colors = ButtonDefaults.buttonColors(
-                                            containerColor = Color(0xFF2E5A3D),
-                                            contentColor = Color.White
-                                        )
+                                        shape = RoundedCornerShape(16.dp)
                                     ) {
                                         Icon(Icons.Default.History, contentDescription = null, modifier = Modifier.size(18.dp))
                                         Spacer(modifier = Modifier.width(8.dp))
-                                        Text("View History")
+                                        Text(stringResource(R.string.action_view_history))
                                     }
                                 }
                             }
@@ -285,132 +289,150 @@ fun ListDetailView(
 
             // High-Polish Floating Quick Add Bar
             if (list.status == "active") {
-                Surface(
+                Column(
                     modifier = Modifier
                         .align(Alignment.BottomCenter)
                         .padding(horizontal = 16.dp)
                         .padding(bottom = 16.dp)
                         .imePadding() // Automatically move up with keyboard
                         .navigationBarsPadding()
-                        .fillMaxWidth(),
-                    color = MaterialTheme.colorScheme.surface.copy(alpha = 0.95f),
-                    shape = RoundedCornerShape(32.dp),
-                    shadowElevation = 16.dp,
-                    tonalElevation = 8.dp
+                        .fillMaxWidth()
                 ) {
-                    Row(
-                        modifier = Modifier.padding(8.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ItemSuggestionRow(
+                        query = newItemName,
+                        suggestions = itemSuggestions,
+                        onPick = { picked ->
+                            newItemName = picked.itemName
+                            newItemUnit = picked.scaleUnit
+                            newItemEmojiOverride = picked.emoji.ifBlank { null }
+                        },
+                        modifier = Modifier.padding(bottom = 8.dp)
+                    )
+                    Surface(
+                        modifier = Modifier.fillMaxWidth(),
+                        color = MaterialTheme.colorScheme.surface.copy(alpha = 0.95f),
+                        shape = RoundedCornerShape(32.dp),
+                        shadowElevation = 16.dp,
+                        tonalElevation = 8.dp
                     ) {
-                        TextField(
-                            value = newItemName,
-                            onValueChange = { newItemName = it },
-                            modifier = Modifier.weight(1f),
-                            placeholder = {
-                                Text(
-                                    stringResource(R.string.label_item_name),
-                                    style = MaterialTheme.typography.labelSmall,
-                                    maxLines = 1,
-                                    overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
-                                )
-                            },
-                            shape = RoundedCornerShape(24.dp),
-                            colors = TextFieldDefaults.colors(
-                                focusedContainerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f),
-                                unfocusedContainerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f),
-                                focusedIndicatorColor = Color.Transparent,
-                                unfocusedIndicatorColor = Color.Transparent
-                            ),
-                            singleLine = true
-                        )
-
-                        Surface(
-                            color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f),
-                            shape = RoundedCornerShape(24.dp)
+                        Row(
+                            modifier = Modifier.padding(8.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                modifier = Modifier.padding(horizontal = 4.dp)
-                            ) {
-                                // Derived from newItemQty (the value actually saved) rather than held as
-                                // separate remembered state, which went stale after the post-add reset
-                                // and made the stepper display a quantity the next item wouldn't get.
-                                val qtyInt = newItemQty.toIntOrNull() ?: 1
-
-                                IconButton(
-                                    onClick = { if (qtyInt > 1) newItemQty = (qtyInt - 1).toString() },
-                                    modifier = Modifier.size(32.dp)
-                                ) {
-                                    Icon(Icons.Default.Remove, contentDescription = null, modifier = Modifier.size(16.dp))
-                                }
-
-                                Text(
-                                    text = qtyInt.toString(),
-                                    modifier = Modifier.widthIn(min = 24.dp),
-                                    style = MaterialTheme.typography.bodyMedium.copy(
-                                        textAlign = androidx.compose.ui.text.style.TextAlign.Center,
-                                        fontWeight = FontWeight.Bold
+                            TextField(
+                                value = newItemName,
+                                onValueChange = { newItemName = it },
+                                modifier = Modifier.weight(1f),
+                                placeholder = {
+                                    Text(
+                                        stringResource(R.string.label_item_name),
+                                        style = MaterialTheme.typography.labelSmall,
+                                        maxLines = 1,
+                                        overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
                                     )
-                                )
+                                },
+                                shape = RoundedCornerShape(24.dp),
+                                colors = TextFieldDefaults.colors(
+                                    focusedContainerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f),
+                                    unfocusedContainerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f),
+                                    focusedIndicatorColor = Color.Transparent,
+                                    unfocusedIndicatorColor = Color.Transparent
+                                ),
+                                singleLine = true
+                            )
 
-                                IconButton(
-                                    onClick = { if (qtyInt < 9999) newItemQty = (qtyInt + 1).toString() },
-                                    modifier = Modifier.size(32.dp)
+                            Surface(
+                                color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f),
+                                shape = RoundedCornerShape(24.dp)
+                            ) {
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    modifier = Modifier.padding(horizontal = 4.dp)
                                 ) {
-                                    Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.size(16.dp))
-                                }
+                                    // Derived from newItemQty (the value actually saved) rather than held as
+                                    // separate remembered state, which went stale after the post-add reset
+                                    // and made the stepper display a quantity the next item wouldn't get.
+                                    val qtyInt = newItemQty.toIntOrNull() ?: 1
 
-                                Box(modifier = Modifier.width(1.dp).height(16.dp).background(MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)))
-
-                                var unitExpanded by remember { mutableStateOf(false) }
-                                Box {
-                                    TextButton(
-                                        onClick = { unitExpanded = true },
-                                        contentPadding = PaddingValues(horizontal = 8.dp)
+                                    IconButton(
+                                        onClick = { if (qtyInt > 1) newItemQty = (qtyInt - 1).toString() },
+                                        modifier = Modifier.size(32.dp)
                                     ) {
-                                        Text(newItemUnit, style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold))
+                                        Icon(Icons.Default.Remove, contentDescription = null, modifier = Modifier.size(16.dp))
                                     }
-                                    DropdownMenu(
-                                        expanded = unitExpanded,
-                                        onDismissRequest = { unitExpanded = false },
-                                        shape = RoundedCornerShape(20.dp)
+
+                                    Text(
+                                        text = qtyInt.toString(),
+                                        modifier = Modifier.widthIn(min = 24.dp),
+                                        style = MaterialTheme.typography.bodyMedium.copy(
+                                            textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                                            fontWeight = FontWeight.Bold
+                                        )
+                                    )
+
+                                    IconButton(
+                                        onClick = { if (qtyInt < 9999) newItemQty = (qtyInt + 1).toString() },
+                                        modifier = Modifier.size(32.dp)
                                     ) {
-                                        listOf("pcs", "kg", "g", "l").forEach { unit ->
-                                            DropdownMenuItem(
-                                                text = { Text(unit) },
-                                                onClick = {
-                                                    newItemUnit = unit
-                                                    unitExpanded = false
-                                                }
-                                            )
+                                        Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.size(16.dp))
+                                    }
+
+                                    Box(modifier = Modifier.width(1.dp).height(16.dp).background(MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)))
+
+                                    var unitExpanded by remember { mutableStateOf(false) }
+                                    Box {
+                                        TextButton(
+                                            onClick = { unitExpanded = true },
+                                            contentPadding = PaddingValues(horizontal = 8.dp)
+                                        ) {
+                                            Text(newItemUnit, style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold))
+                                        }
+                                        DropdownMenu(
+                                            expanded = unitExpanded,
+                                            onDismissRequest = { unitExpanded = false },
+                                            shape = RoundedCornerShape(20.dp)
+                                        ) {
+                                            listOf("pcs", "kg", "g", "l", "ml").forEach { unit ->
+                                                DropdownMenuItem(
+                                                    text = { Text(unit) },
+                                                    onClick = {
+                                                        newItemUnit = unit
+                                                        unitExpanded = false
+                                                    }
+                                                )
+                                            }
                                         }
                                     }
                                 }
                             }
-                        }
 
-                        IconButton(
-                            onClick = {
-                                if (newItemName.isNotBlank()) {
-                                    onAddItem(
-                                        list.listId,
-                                        GroceryItem(
-                                            itemName = newItemName,
-                                            quantity = newItemQty.toDoubleOrNull() ?: 1.0,
-                                            scaleUnit = newItemUnit,
-                                            emoji = EmojiSuggester.suggest(newItemName)
+                            IconButton(
+                                onClick = {
+                                    if (newItemName.isNotBlank()) {
+                                        onAddItem(
+                                            list.listId,
+                                            GroceryItem(
+                                                itemName = newItemName,
+                                                quantity = newItemQty.toDoubleOrNull() ?: 1.0,
+                                                scaleUnit = newItemUnit,
+                                                // Keeps the emoji a picked suggestion came with, which
+                                                // may be one the user chose by hand for that item.
+                                                emoji = newItemEmojiOverride
+                                                    ?: EmojiSuggester.suggest(newItemName)
+                                            )
                                         )
-                                    )
-                                    newItemName = ""
-                                    newItemQty = "1"
-                                }
-                            },
-                            modifier = Modifier
-                                .size(48.dp)
-                                .background(MaterialTheme.colorScheme.primary, CircleShape)
-                        ) {
-                            Icon(Icons.Default.Add, contentDescription = stringResource(R.string.action_add), tint = MaterialTheme.colorScheme.onPrimary)
+                                        newItemName = ""
+                                        newItemQty = "1"
+                                        newItemEmojiOverride = null
+                                    }
+                                },
+                                modifier = Modifier
+                                    .size(48.dp)
+                                    .background(MaterialTheme.colorScheme.primary, CircleShape)
+                            ) {
+                                Icon(Icons.Default.Add, contentDescription = stringResource(R.string.action_add), tint = MaterialTheme.colorScheme.onPrimary)
+                            }
                         }
                     }
                 }
@@ -666,7 +688,7 @@ fun EditItemDialog(
                             onDismissRequest = { unitExpanded = false },
                             shape = RoundedCornerShape(20.dp)
                         ) {
-                            listOf("pcs", "kg", "g", "l").forEach { option ->
+                            listOf("pcs", "kg", "g", "l", "ml").forEach { option ->
                                 DropdownMenuItem(text = { Text(option) }, onClick = { unit = option; unitExpanded = false })
                             }
                         }

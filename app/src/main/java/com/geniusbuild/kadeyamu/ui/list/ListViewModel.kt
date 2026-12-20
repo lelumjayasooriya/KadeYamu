@@ -10,6 +10,7 @@ import com.geniusbuild.kadeyamu.data.repository.AuthRepository
 import com.geniusbuild.kadeyamu.data.repository.GroceryRepository
 import com.geniusbuild.kadeyamu.data.repository.RepositoryProvider
 import com.geniusbuild.kadeyamu.notifications.NotificationScheduler
+import com.geniusbuild.kadeyamu.utils.ParsedListPrompt
 import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
 import java.util.Calendar
@@ -75,6 +76,19 @@ class ListViewModel(
         ListUiState(activeLists = active, archivedLists = archived, favouriteLists = favourites)
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), ListUiState())
 
+    // Every item the user has ever had, deduplicated by name and ordered most-bought first, so the
+    // quick-add fields can suggest their regulars. Each entry keeps the unit and emoji that name
+    // was last saved with, so picking a suggestion restores those too. Derived from the lists
+    // already in memory — no extra reads.
+    val itemSuggestions: StateFlow<List<GroceryItem>> = rawLists.map { lists ->
+        lists.flatMap { it.items }
+            .filter { it.itemName.isNotBlank() }
+            .groupBy { it.itemName.trim().lowercase() }
+            .values
+            .sortedByDescending { it.size }
+            .map { occurrences -> occurrences.first().copy(isCollected = false) }
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+
     private val _selectedListId = MutableStateFlow<String?>(null)
     val selectedListId: StateFlow<String?> = _selectedListId.asStateFlow()
 
@@ -84,8 +98,22 @@ class ListViewModel(
     private val _isCreatingList = MutableStateFlow(false)
     val isCreatingList: StateFlow<Boolean> = _isCreatingList.asStateFlow()
 
+    // What the typed prompt was understood as, pre-filled into the create screen so the user can
+    // review and fix it before saving. Null means "start from a blank form".
+    private val _createDraft = MutableStateFlow<ParsedListPrompt?>(null)
+    val createDraft: StateFlow<ParsedListPrompt?> = _createDraft.asStateFlow()
+
     fun setCreatingList(creating: Boolean) {
+        // Cleared on open rather than on close: the create screen animates out while still
+        // composed, so clearing it on close would play that animation against emptied fields.
+        if (creating) _createDraft.value = null
         _isCreatingList.value = creating
+    }
+
+    /** Opens the create screen pre-filled with whatever [ListPromptParser] understood. */
+    fun startCreatingFromPrompt(parsed: ParsedListPrompt) {
+        _createDraft.value = parsed
+        _isCreatingList.value = true
     }
 
     fun addNewList(context: Context, shopName: String, date: Long?, items: List<GroceryItem>, reminderTimeSlot: String = "") {
