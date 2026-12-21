@@ -192,8 +192,8 @@
     <string name="action_reset_password">මුරපදය යළි පිහිටුවන්න</string>
     <string name="settings_favorite_stores_title">ප්‍රියතම සාප්පු</string>
     <string name="placeholder_store_name">සාප්පුවේ නම ඇතුළත් කරන්න…</string>
-    <string name="footer_copyright">කතුහිමිකම 2026 Kade Yamu</string>
-    <string name="footer_version">v1.0 · Genius Build</string>
+    <string name="footer_copyright">කතුහිමිකම %1$d Kade Yamu</string>
+    <string name="footer_version">v%1$s · Genius Build</string>
     <string name="language_english">English</string>
     <string name="language_sinhala">සිංහල</string>
 

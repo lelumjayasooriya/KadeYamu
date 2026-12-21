@@ -166,8 +166,8 @@
     <string name="action_reset_password">Reset Password</string>
     <string name="settings_favorite_stores_title">Favorite Stores</string>
     <string name="placeholder_store_name">Enter store name…</string>
-    <string name="footer_copyright">Copyright 2026 Kade Yamu</string>
-    <string name="footer_version">v1.0 · Genius Build</string>
+    <string name="footer_copyright">Copyright %1$d Kade Yamu</string>
+    <string name="footer_version">v%1$s · Genius Build</string>
     <string name="language_english">English</string>
     <string name="language_sinhala">සිංහල</string>
 

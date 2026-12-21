@@ -62,6 +62,7 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.geniusbuild.kadeyamu.BuildConfig
 import com.geniusbuild.kadeyamu.R
 import com.geniusbuild.kadeyamu.notifications.NotificationScheduler
 import com.geniusbuild.kadeyamu.ui.components.BrandedHeaderImage
@@ -604,12 +605,15 @@ fun SettingsScreen(
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
                     Text(
-                        stringResource(R.string.footer_copyright),
+                        stringResource(
+                            R.string.footer_copyright,
+                            Calendar.getInstance().get(Calendar.YEAR)
+                        ),
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f)
                     )
                     Text(
-                        stringResource(R.string.footer_version),
+                        stringResource(R.string.footer_version, BuildConfig.VERSION_NAME),
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f)
                     )
